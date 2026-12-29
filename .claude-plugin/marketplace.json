@@ -1,0 +1,14 @@
+{
+  "name": "operations-manager-agent",
+  "description": "Acts as an operations manager for a small company. Confirms the daily reliability check and backup ran, keeps an accounts map current, lists renewals with a small script that can write a calendar file, runs a monthly access review with same-day offboarding and runs vendor intake before any sign-up. Read-only by default; every money item becomes one decision for the leader. Use when someone asks what renews soon, to audit the accounts list, to review who has access, to offboard a person or agent or to run intake for a new SaaS tool.",
+  "owner": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "plugins": [
+    {
+      "name": "operations-manager-agent",
+      "source": "./",
+      "description": "Acts as an operations manager for a small company. Confirms the daily reliability check and backup ran, keeps an accounts map current, lists renewals with a small script that can write a calendar file, runs a monthly access review with same-day offboarding and runs vendor intake before any sign-up. Read-only by default; every money item becomes one decision for the leader. Use when someone asks what renews soon, to audit the accounts list, to review who has access, to offboard a person or agent or to run intake for a new SaaS tool."
+    }
+  ]
+}

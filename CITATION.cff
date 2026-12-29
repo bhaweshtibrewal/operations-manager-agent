@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "Operations Manager Agent"
+abstract: "Operations Manager Agent: AI operations manager. It runs the morning health check, keeps the accounts map true, walks renewals monthly and runs vendor intake and safe cleanups. Works in Claude Code and any agent that reads AGENTS.md. Free and open source under Apache-2.0."
+authors:
+  - given-names: "Bhawesh"
+    family-names: "Tibrewal"
+repository-code: "https://github.com/bhaweshtibrewal/operations-manager-agent"
+url: "https://github.com/bhaweshtibrewal/xtarvrse-skills"
+license: Apache-2.0
+version: "0.1.0"
+date-released: 2026-12-30
+keywords:
+  - "AI operations manager"
+  - "morning health check"
+  - "accounts inventory"
+  - "subscription renewals"
+  - "vendor intake"
+  - "SaaS management"
+  - "Claude Code skill for operations"
+  - "AI agent skill"
+  - "Agent Skills format"
+  - "Claude skill"
+  - "Claude Code skill"
+  - "ChatGPT skill"
+  - "Gemini skill"
+  - "Codex skill"
+  - "AGENTS.md"
