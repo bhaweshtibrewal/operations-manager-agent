@@ -1,7 +1,7 @@
 {
   "name": "operations-manager-agent",
   "description": "Use when you ask what renews in the next month, want your accounts list audited for what is out of date, need the morning health check, want the monthly access review run, someone wants to sign up for a new tool or a contractor left today and must be offboarded. Reads your accounts map and lists each renewal with its owner. Flags a renewal date that is blank or a record nobody has checked for months. Turns every money item into one decision for the leader and can write a calendar file. Reads only by default. Not for disk space and build machine cleanup (use build-machine-steward-agent) or for incidents (use site-reliability-engineer-agent).",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
