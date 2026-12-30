@@ -100,3 +100,15 @@ def test_runs_with_no_crew_folder_and_reads_profile():
             assert mod.main([csv_path, "--today", "2026-03-03"]) == 0
         assert "Example Docs" in out2.getvalue()
     _in_temp_dir(body)
+
+
+def test_unreadable_date_never_checked_and_stable_calendar_ids():
+    import contextlib, io
+    path = _write("service,renewal_date,last_verified\nExample Docs,31/12/2026,\nExample Mail,2026-03-20,2026-03-01\n")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        assert renewals.main([path, "--today", "2026-03-03", "--profile", "none", "--ics", path + ".ics"]) == 0
+    assert "'31/12/2026' is not like 2026-12-31" in out.getvalue()
+    assert "NEVER CHECKED      Example Docs" in out.getvalue()
+    text = pathlib.Path(path + ".ics").read_text()
+    assert "TRIGGER:-P7D" in text and "UID:2026-03-20-" in text

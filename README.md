@@ -7,43 +7,33 @@
 
 # Operations Manager Agent: AI agent skill
 
-<h3>Know what renews this month and which dates nobody has written down.</h3>
+<h3>Find every subscription you pay for from one bank export, before the next one renews.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/operations-manager-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.6.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/operations-manager-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of renewals.py: three renewals due in 30 days, one with a blank date and one record last checked 121 days ago." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of find_subscriptions.py on an invented bank export: four repeating charges, a price up 31 percent, one vendor paid twice, two stopped charges and two single charges that may be yearly plans." width="100%"></picture></p>
 
 </div>
 
-**Operations Manager Agent** is a free, open-source AI agent skill. It runs the morning health check, keeps the accounts map true, walks renewals monthly and runs vendor intake and safe cleanups. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
+**Operations Manager Agent** is a free, open-source AI agent skill. It finds what you pay for from a bank export, keeps the accounts list true, warns before each renewal and offboards people the day they leave. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
+
+<h3>Your bank export knows what you pay for</h3>
+
+Point it at a CSV from your bank or card. A small script finds what repeats, what got dearer, what is paid twice, what
+stopped and which single charge is a yearly plan that will come back. It drafts your accounts list from that, every
+row marked UNVERIFIED with its evidence. The picture above is a real run on the invented file in `examples/`.
 
 <h3>A blank or stale record is flagged</h3>
 
 <img align="right" src="assets/row-1.svg" alt="A blank or stale record is flagged: a captured run" width="470">
 
 A blank renewal date or a record nobody has checked for months is listed, so it cannot slip past.
-
-<br clear="all">
-
-<h3>One decision for the leader</h3>
-
-<img align="right" src="assets/row-2.svg" alt="One decision for the leader: quoted from the worked example" width="470">
-
-A money item arrives as a single question that says what happens if nobody acts.
-
-<br clear="all">
-
-<h3>A morning check in one line</h3>
-
-<img align="right" src="assets/row-3.svg" alt="A morning check in one line: quoted from the worked example" width="470">
-
-You see whether the reliability check and the backup ran, and what is due this week.
 
 <br clear="all">
 
@@ -54,18 +44,19 @@ You see whether the reliability check and the backup ran, and what is due this w
 
 The skill turns your coding agent into an operations manager for a small company. It:
 
-1. Runs a daily operations check: the reliability check ran, the backup ran, renewals due this week.
+1. Finds every repeating charge in a bank or card export and drafts the accounts list. With servers, it also runs a
+   daily check: the reliability check ran, the backup ran, renewals due this week.
 2. Reviews the accounts map each week and marks what cannot be confirmed.
 3. Walks every renewal each month with a small renewals script and amounts from the finance ledger.
 4. Runs a monthly access review and offboards people and agents the day they leave.
 5. Runs vendor intake before anyone signs up for a new tool.
-6. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/operations-manager-agent.md`, detects what it can and asks at most 5 questions with defaults (never a secret, never over your edits).
+6. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/operations-manager-agent.md`, detects what it can and offers to save your answers after the first result (never a secret, never over your edits).
 
 Disk cleanup goes to Build Machine Steward Agent. Endpoint health goes to Site Reliability Engineer Agent.
 
 The references folder holds the daily check, the accounts map template, the access review, the renewals checklist
 with the vendor intake form and one invented worked example. `scripts/renewals.py` prints what renews in the next N
-days and can write an `.ics` calendar file.
+days and can write an `.ics` calendar file. `scripts/find_subscriptions.py` reads the bank or card export.
 
 </details>
 
@@ -78,6 +69,7 @@ wrapped. To repeat them:
 ```bash
 git clone https://github.com/bhaweshtibrewal/operations-manager-agent
 cd operations-manager-agent/examples
+python3 -I ../skills/operations-manager-agent/scripts/find_subscriptions.py bank.csv --mail receipts.csv
 python3 -I ../skills/operations-manager-agent/scripts/renewals.py accounts.csv --days 30 --today 2026-03-03
 python3 -I ../skills/operations-manager-agent/scripts/renewals.py accounts.csv --days 30 --today 2026-03-03 | grep -E "UNKNOWN|STALE"
 ```
@@ -114,29 +106,28 @@ Setup lines for other clients are in the [MCP server README](https://github.com/
 ## First run
 
 Install it and ask for a task. The first time, it looks for `.crew/profile.md` (facts every crew member shares) and
-`.crew/operations-manager-agent.md` (this role's answers). If they are missing it detects what it can from your project, asks at most
-5 short questions with a default for each and shows what it will save before saving it. Say "skip" to use the
-defaults and get the task done now, or "reconfigure" later to change the answers. It never stores a secret (only the
+`.crew/operations-manager-agent.md` (this role's answers). If they are missing it uses its defaults, does the task and
+then offers to save your answers, showing every line first. Say "reconfigure" later to change them. It never stores a secret (only the
 name of an environment variable) and never overwrites a line you edited.
 
 ## How it works
 
-1. The skill is one folder: `skills/operations-manager-agent/SKILL.md` plus 5 reference files that load only when a step needs them.
+1. The skill is one folder: `skills/operations-manager-agent/SKILL.md` plus 6 reference files that load only when a step needs them.
 2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
 3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is Markdown plus one standard-library Python script (`scripts/renewals.py`). It only reads the CSV you
-   give it. No binary, no background process and no account.
+4. The skill is Markdown plus two standard-library Python scripts. They only read the CSV files you give
+   them and write a new file when you name one. No binary, no background process and no account.
 
 ## Rules it follows
 
 From `SKILL.md`, word for word:
 
-- Read-only by default. A step that removes anything needs the operations lead's approval first.
+- Read-only by default. You propose a cancellation or a removal and a person does it or says yes first.
+- A charge proves that money left. It does not prove the plan, the owner or the notice period: open the invoice.
 - Never mark a check green without seeing the result. Write "not checked, because ..." instead.
-- Never print a secret. Record environment variable names, never their values.
-- Spend or a plan change becomes a single decision for the leader.
+- Never print a secret, a card number or the payee of a private transfer. Key names only.
 - Access is revoked on the day someone leaves. Never wait for the monthly review.
-- Short, plain sentences.
+- Before any browser or account action, say which account and window you are in.
 
 </details>
 
@@ -147,16 +138,18 @@ From `SKILL.md`, word for word:
 
 The skill loads when a request looks like one of these:
 
-- "Run the morning health check."
-- "Audit our accounts list. What is out of date?"
+- "What are we paying for? Here is my bank export."
 - "What renews in the next month?"
+- "Audit our accounts list. What is out of date?"
+- "A contractor left today. Offboard them."
 - "Someone wants to sign up for a new tool. Run intake."
 - "Run the monthly access review."
-- "A contractor left today. Offboard them."
+- "Run the morning health check."
 
 ## Example prompts
 
 ```text
+Here is my bank export. What do we pay for and what should I cancel?
 Run the daily operations check and list renewals due this week.
 Run renewals.py on accounts.csv for the next 30 days and write a calendar file.
 Run the monthly access review. Flag anything unused in 60 days.
@@ -207,7 +200,7 @@ Helper scripts run only where the agent can run code. The Gemini app and the Cla
 
 ### What is Operations Manager Agent?
 
-Operations Manager Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It runs the morning health check, keeps the accounts map true, walks renewals monthly and runs vendor intake and safe cleanups.
+Operations Manager Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It finds what you pay for from a bank export, keeps the accounts list true, warns before each renewal and offboards people the day they leave.
 
 ### Is Operations Manager Agent a Claude skill?
 
@@ -285,6 +278,7 @@ Installer commands change between versions. If one fails, check it against your 
 
 ```text
 skills/operations-manager-agent/SKILL.md          the workflow (Agent Skills format)
+skills/operations-manager-agent/scripts/find_subscriptions.py   repeating charges from a bank export
 skills/operations-manager-agent/scripts/renewals.py   renewals due in N days, optional .ics
 tests/                            standard-library tests (python3 -I tests/run_all.py)
 AGENTS.md                         the same workflow for other agents

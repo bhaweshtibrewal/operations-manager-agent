@@ -2,6 +2,13 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
+## v0.6.0
+
+- New: `find_subscriptions.py` reads a bank or card export and finds each repeating charge, the next date, a price that rose, two charges from one vendor, a charge that stopped and a yearly plan seen once. It drafts the accounts list with every row UNVERIFIED and its evidence.
+- New: `references/find-every-subscription.md`, with the mail searches, the places a bank file cannot show and the cancel wording.
+- `renewals.py` lists a row that was never checked, says when a date cannot be read, sets an alarm seven days before each renewal and keeps the same calendar ids on every run, so a second import makes no doubles.
+- The path for one founder comes first. `SKILL.md` is shorter and gives a result before it asks questions. The worked example is a founder's first run.
+
 ## v0.5.0
 
 - The worked example is corrected: what it says now follows from its own numbers and sources.

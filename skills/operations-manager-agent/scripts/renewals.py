@@ -10,8 +10,9 @@ Exit code 0 always on a readable file; 2 on a missing file or column.
 import argparse
 import csv
 import datetime as dt
-import sys
+import hashlib
 import re
+import sys
 
 MEMBER = "operations-manager-agent"
 
@@ -83,13 +84,18 @@ def ics_text(due, today):
     stamp = today.strftime("%Y%m%d") + "T000000Z"
     for when, row in due:
         name = row["service"].strip().replace(",", "\\,").replace(";", "\\;")
-        uid = f"{when.isoformat()}-{abs(hash(name)) % 10**8}@renewals"
+        uid = f"{when.isoformat()}-{hashlib.sha256(name.encode()).hexdigest()[:12]}@renewals"  # same on every run: no doubles
         lines += [
             "BEGIN:VEVENT",
             f"UID:{uid}",
             f"DTSTAMP:{stamp}",
             f"DTSTART;VALUE=DATE:{when.strftime('%Y%m%d')}",
             f"SUMMARY:Renewal: {name}",
+            "BEGIN:VALARM",
+            "ACTION:DISPLAY",
+            f"DESCRIPTION:{name} renews in 7 days. Keep or cancel?",
+            "TRIGGER:-P7D",
+            "END:VALARM",
             "END:VEVENT",
         ]
     lines.append("END:VCALENDAR")
@@ -100,7 +106,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("csv_path")
     ap.add_argument("--days", type=int, default=None, help="window in days (profile key renewal_window_days, default 30)")
-    ap.add_argument("--today", type=parse_date, default=None)
+    ap.add_argument("--today", type=dt.date.fromisoformat, default=None, help="a date like 2026-12-31")
     ap.add_argument("--stale-days", type=int, default=None, help="profile key stale_days, default 90")
     ap.add_argument("--profile", default=".crew/profile.md", help="crew profile with project facts (default .crew/profile.md; a missing file is fine)")
     ap.add_argument("--ics", default=None, help="write due items to this .ics file")
@@ -110,13 +116,13 @@ def main(argv=None):
     args.stale_days = _pick(args.stale_days, facts, "stale_days", int, 90)
     today = args.today or dt.date.today()
     try:
-        with open(args.csv_path, newline="", encoding="utf-8") as fh:
+        with open(args.csv_path, newline="", encoding="utf-8-sig") as fh:
             reader = csv.DictReader(fh)
             if not reader.fieldnames or "service" not in reader.fieldnames or "renewal_date" not in reader.fieldnames:
                 print("renewals: CSV needs service and renewal_date columns", file=sys.stderr)
                 return 2
             rows = list(reader)
-    except OSError as err:
+    except (OSError, UnicodeDecodeError) as err:
         print(f"renewals: {err}", file=sys.stderr)
         return 2
     due, unknown, stale = review(rows, today, args.days, args.stale_days)
@@ -124,11 +130,16 @@ def main(argv=None):
         gap = (when - today).days
         label = "OVERDUE" if gap < 0 else "DUE"
         print(f"{label:<7} {when.isoformat()}  {row['service'].strip()}  ({gap} days)  "
-              f"owner: {row.get('owner', '').strip() or 'unknown'}  billing: {row.get('billing_owner', '').strip() or 'unknown'}")
+              f"owner: {(row.get('owner') or '').strip() or 'unknown'}  billing: {(row.get('billing_owner') or '').strip() or 'unknown'}")
     for row in unknown:
-        print(f"UNKNOWN            {row['service'].strip()}  renewal date blank")
+        written = (row.get("renewal_date") or "").strip()
+        why = f"renewal date {written!r} is not like 2026-12-31" if written else "renewal date blank"
+        print(f"UNKNOWN            {row['service'].strip()}  {why}")
     for seen, row in stale:
         print(f"STALE              {row['service'].strip()}  last verified {(today - seen).days} days ago (on {seen.isoformat()})")
+    never = [r for r in rows if (r.get("service") or "").strip() and "last_verified" in r and parse_date(r["last_verified"]) is None]
+    for row in never:
+        print(f"NEVER CHECKED      {row['service'].strip()}  no date in last_verified")
     print(f"{len(due)} due in {args.days} days, {len(unknown)} unknown, {len(stale)} stale")
     if args.ics:
         with open(args.ics, "w", encoding="utf-8", newline="") as fh:

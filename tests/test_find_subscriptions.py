@@ -1,0 +1,120 @@
+"""Tests for find_subscriptions.py: what it finds and the hard inputs. Standard library only."""
+import contextlib
+import importlib.util
+import io
+import os
+import pathlib
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SPEC = importlib.util.spec_from_file_location("find_subs", ROOT / "skills/operations-manager-agent/scripts/find_subscriptions.py")
+fs = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(fs)
+
+
+def run(text, *extra, name="bank.csv"):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, name)
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        out, err = io.StringIO(), io.StringIO()
+        code = 0
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = fs.main([path, *[e.replace("TMP", tmp) for e in extra]])
+            except SystemExit as stop:
+                code = stop.code
+        made = {p: open(os.path.join(tmp, p), encoding="utf-8").read() for p in os.listdir(tmp) if p != name}
+        return code, out.getvalue(), err.getvalue(), made
+
+
+def monthly(name="EXAMPLE NOTES.COM", amounts=("-24.00",) * 6, day="03"):
+    return "".join(f'2026-{m:02d}-{day},{name},"{a}"\n' for m, a in enumerate(amounts, 1))
+
+
+HEAD = "Date,Description,Amount\n"
+
+
+def test_example_files():
+    out = io.StringIO()
+    ex = ROOT / "examples"
+    with contextlib.redirect_stdout(out):
+        assert fs.main([str(ex / "bank.csv"), "--mail", str(ex / "receipts.csv")]) == 0
+    text = out.getvalue()
+    assert "RISE     EXAMPLE DESIGN: 45.00 to 59.00 on 2026-08-09, up 31%" in text
+    assert "TWICE    EXAMPLE NOTES" in text and "STOPPED  EXAMPLE FORMS" in text
+    assert "ONCE     EXAMPLE SIGN: 288.00 on 2026-02-06" in text and "NOT HERE video.example: 2" in text
+    assert "CAFE" not in text and "4471" not in text and "J EXAMPLE" not in text
+
+
+def test_empty_file():
+    code, _, err, _ = run("")
+    assert code == 2 and "empty" in err
+
+
+def test_header_only():
+    code, _, err, _ = run(HEAD)
+    assert code == 2 and "no rows" in err
+
+
+def test_one_row():
+    code, out, _, _ = run(HEAD + "2026-01-03,EXAMPLE SIGN ANNUAL PLAN,-288.00\n")
+    assert code == 0 and "0 repeating" in out and "ONCE     EXAMPLE SIGN" in out and "GAP" in out
+
+
+def test_comma_and_quote_in_a_field():
+    code, out, _, _ = run(HEAD + monthly('"EXAMPLE ""NOTES"", INC"'))
+    assert code == 0 and "EXAMPLE NOTES: 24.00 monthly, 288.00 a year" in out
+
+
+def test_money_styles():
+    assert fs.money("1,234.50") == 1234.5 and fs.money("1.234,50") == 1234.5 and fs.money("(12.00)") == -12
+    assert fs.money("$1,234") == 1234 and fs.money("-9,99") == -9.99 and fs.money("n/a") is None
+    code, out, _, _ = run(HEAD + monthly(amounts=("-1,234.50",) * 4))
+    assert code == 0 and "1,234.50 monthly, 14,814.00 a year" in out
+
+
+def test_slash_dates_ask_when_unclear():
+    rows = "".join(f"0{m}/03/2026,EXAMPLE NOTES.COM,-24\n" for m in range(1, 7))
+    code, _, err, _ = run(HEAD + rows)
+    assert code == 2 and "--dates" in err
+    code, out, _, _ = run(HEAD + rows, "--dates", "mdy")
+    assert code == 0 and "EXAMPLE NOTES: 24.00 monthly" in out
+
+
+def test_bad_date_is_counted():
+    code, out, _, _ = run(HEAD + monthly() + "soon,EXAMPLE MAIL.COM,-5\n")
+    assert code == 0 and "NOT READ 1 row" in out
+
+
+def test_missing_column():
+    code, _, err, _ = run("When,What,Cost\n2026-01-01,x,1\n")
+    assert code == 2 and "date, text" in err and "When, What" in err.replace("when, what", "When, What")
+
+
+def test_money_out_column_semicolons_and_preamble():
+    rows = "".join(f"{d:02d}/{m:02d}/2026;EXAMPLE NOTES.COM;24,00;\n" for m, d in zip(range(1, 7), (28, 28, 28, 28, 28, 28)))
+    code, out, _, _ = run("Account 1;;;\nDate;Details;Money out;Money in\n" + rows + "29/06/2026;CLIENT;;500,00\n")
+    assert code == 0 and "EXAMPLE NOTES: 24.00 monthly" in out and "NOT READ" not in out
+
+
+def test_month_end_and_28_day_billing():
+    code, out, _, _ = run(HEAD + "2026-01-31,EXAMPLE NOTES.COM,-9\n2026-02-28,EXAMPLE NOTES.COM,-9\n2026-03-31,EXAMPLE NOTES.COM,-9\n")
+    assert "next about 2026-04-30" in out
+    days = ["2026-01-01", "2026-01-29", "2026-02-26", "2026-03-26", "2026-04-23"]
+    code, out, _, _ = run(HEAD + "".join(f"{d},EXAMPLE NOTES.COM,-10\n" for d in days))
+    assert "every 4 weeks, 130.00 a year" in out
+
+
+def test_draft_is_unverified_and_never_overwrites():
+    code, out, _, made = run(HEAD + monthly(), "--out", "TMP/draft.csv")
+    assert code == 0 and "UNVERIFIED" in made["draft.csv"] and made["draft.csv"].startswith("service,owner,plan")
+    code, _, err, _ = run(HEAD + monthly(), "--out", "TMP/bank.csv")
+    assert code == 2 and "exists" in err
+
+
+def test_a_skipped_month_is_one_plan():
+    rows = "".join(f"2026-{m:02d}-03,EXAMPLE NOTES.COM,-24\n" for m in (1, 2, 3, 5, 6, 7))
+    out = run(HEAD + rows)[1]
+    assert "1 repeating" in out and "6 charges" in out and "MISSED   EXAMPLE NOTES: no charge between 2026-03-03 and 2026-05-03" in out
+    assert "STOPPED" not in out and "TWICE" not in out
