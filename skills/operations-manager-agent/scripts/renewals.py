@@ -82,7 +82,7 @@ def ics_text(due, today):
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//renewals.py//EN"]
     stamp = today.strftime("%Y%m%d") + "T000000Z"
     for when, row in due:
-        name = row["service"].strip().replace(",", "\\,").replace(";", "\;")
+        name = row["service"].strip().replace(",", "\\,").replace(";", "\\;")
         uid = f"{when.isoformat()}-{abs(hash(name)) % 10**8}@renewals"
         lines += [
             "BEGIN:VEVENT",
