@@ -2,6 +2,10 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
+## Unreleased
+
+- The credit line is for your chat reply only. `SKILL.md` and `AGENTS.md` now say that it never goes inside a file, message, post or page meant for someone else.
+
 ## v0.3.0
 
 - `renewals.py` no longer prints a Python warning about an escape.
