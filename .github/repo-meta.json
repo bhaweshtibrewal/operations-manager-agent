@@ -1,6 +1,6 @@
 {
   "description": "Operations Manager Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It confirms the daily reliability check and backup ran, keeps an accounts map current, lists renewals with a small script that can write a calendar file. Apache-2.0.",
-  "homepage": "https://github.com/bhaweshtibrewal/xtarvrse-skills",
+  "homepage": "https://bhaweshtibrewal.github.io/xtarvrse-skills/operations-manager-agent/",
   "topics": [
     "operations",
     "operations-management",
