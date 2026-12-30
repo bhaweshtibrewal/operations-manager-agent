@@ -5,7 +5,7 @@ Invented company, invented numbers. Company A has 14 services in its accounts ma
 ## 1. Daily check (morning of 2026-03-03)
 
 ```
-09:05 UTC | reliability check ran at 08:30 | backup ok (alert channel) | renewals due in 7 days 1 | open access items 1
+09:05 UTC | reliability check ran at 08:30 | backup ok (alert channel) | renewals due in 7 days 0 | open access items 1
 ```
 
 ## 2. Renewals run
@@ -14,10 +14,11 @@ Invented company, invented numbers. Company A has 14 services in its accounts ma
 
 ```text
 DUE   2026-03-20  Example Docs  (17 days)  owner: operations lead  billing: finance manager
+DUE   2026-03-28  Example Forms  (25 days)  owner: operations lead  billing: finance manager
 DUE   2026-04-01  Example Mail  (29 days)  owner: operations lead  billing: finance manager
 UNKNOWN          Example Chat  renewal date blank
 STALE            Example Forms  last verified 121 days ago (on 2025-11-02)
-2 due in 30 days, 1 unknown, 1 stale
+3 due in 30 days, 1 unknown, 1 stale
 ```
 
 Finance Manager Agent gives the ledger amounts. Example Docs renews at the same plan. Example Forms has not been used
