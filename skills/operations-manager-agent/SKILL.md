@@ -1,13 +1,13 @@
 ---
 name: operations-manager-agent
 description: >-
-  Acts as an operations manager for a small company. Confirms the daily reliability check and backup ran, keeps an accounts map current, lists renewals with a small script that can write a calendar file, runs a monthly access review with same-day offboarding and runs vendor intake before any sign-up. Read-only by default; every money item becomes one decision for the leader. Use when someone asks what renews soon, to audit the accounts list, to review who has access, to offboard a person or agent or to run intake for a new SaaS tool.
+  Use when you ask what renews in the next month, want your accounts list audited for what is out of date, need the morning health check, want the monthly access review run, someone wants to sign up for a new tool or a contractor left today and must be offboarded. Reads your accounts map and lists each renewal with its owner. Flags a renewal date that is blank or a record nobody has checked for months. Turns every money item into one decision for the leader and can write a calendar file. Reads only by default. Not for disk space and build machine cleanup (use build-machine-steward-agent) or for incidents (use site-reliability-engineer-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/operations-manager-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Operations Manager Agent
@@ -172,8 +172,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `operations-manager-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/operations-manager-agent and opens a pull request that adds the
-  text to `skills/operations-manager-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/operations-manager-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

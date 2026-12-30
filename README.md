@@ -1,25 +1,88 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner-light.png" alt="Operations Manager Agent: Morning health checks, a true accounts map and safe cleanups. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
+  <img src="assets/header-light.png" alt="Operations Manager Agent: Morning health checks, a true accounts map and safe cleanups. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Operations Manager Agent: AI agent skill
 
-[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3B82F6?style=flat-square)](LICENSE) [![version: 0.1.0](https://img.shields.io/badge/version-0.1.0-8B5CF6?style=flat-square)](CHANGELOG.md) [![Checks](https://img.shields.io/github/actions/workflow/status/bhaweshtibrewal/operations-manager-agent/check.yml?style=flat-square&label=checks)](https://github.com/bhaweshtibrewal/operations-manager-agent/actions/workflows/check.yml) [![GitHub stars](https://img.shields.io/github/stars/bhaweshtibrewal/operations-manager-agent?style=flat-square&logo=github&color=E8B25B)](https://github.com/bhaweshtibrewal/operations-manager-agent/stargazers) [![Last commit](https://img.shields.io/github/last-commit/bhaweshtibrewal/operations-manager-agent?style=flat-square&color=10B981)](https://github.com/bhaweshtibrewal/operations-manager-agent/commits/main) [![format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-F97316?style=flat-square)](skills/operations-manager-agent/SKILL.md)
+<h3>Know what renews this month and which dates nobody has written down.</h3>
 
-**Works with**
+Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-![Claude Code](https://img.shields.io/badge/Claude%20Code-D97757?style=flat-square&logo=claude&logoColor=white) ![ChatGPT](https://img.shields.io/badge/ChatGPT-10A37F?style=flat-square&logo=openai&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white) ![Codex](https://img.shields.io/badge/Codex-111111?style=flat-square&logo=openai&logoColor=white) ![Cursor](https://img.shields.io/badge/Cursor-000000?style=flat-square&logo=cursor&logoColor=white) ![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-24292F?style=flat-square&logo=githubcopilot&logoColor=white)
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.2.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/operations-manager-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
-[Install](#quick-install) · [MCP](#use-it-over-mcp) · [What it does](#what-it-does) · [First run](#first-run) · [Use it with](#use-it-with) · [Examples](#example-prompts) · [When to use it](#when-to-use-it) · [All crew members](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [Connect with Bhawesh](#about-the-maker)
+<h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">All 115 AI agents</a></h3>
+
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of renewals.py: three renewals due in 30 days, one with a blank date and one record last checked 121 days ago." width="100%"></picture></p>
 
 </div>
 
 **Operations Manager Agent** is a free, open-source AI agent skill. It runs the morning health check, keeps the accounts map true, walks renewals monthly and runs vendor intake and safe cleanups. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
-> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
+## What it does
+
+<h3>A blank or stale record is flagged</h3>
+
+<img align="right" src="assets/row-1.svg" alt="A blank or stale record is flagged: a captured run" width="470">
+
+A blank renewal date or a record nobody has checked for months is listed, so it cannot slip past.
+
+<br clear="all">
+
+<h3>One decision for the leader</h3>
+
+<img align="right" src="assets/row-2.svg" alt="One decision for the leader: quoted from the worked example" width="470">
+
+A money item arrives as a single question that says what happens if nobody acts.
+
+<br clear="all">
+
+<h3>A morning check in one line</h3>
+
+<img align="right" src="assets/row-3.svg" alt="A morning check in one line: quoted from the worked example" width="470">
+
+You see whether the reliability check and the backup ran, and what is due this week.
+
+<br clear="all">
+
+**What it won't do:** disk space and build machine cleanup (use the [Build Machine Steward Agent](https://github.com/bhaweshtibrewal/build-machine-steward-agent)) or incidents (use the [Site Reliability Engineer Agent](https://github.com/bhaweshtibrewal/site-reliability-engineer-agent)).
+
+<details>
+<summary><b>Everything it does, in full</b></summary>
+
+The skill turns your coding agent into an operations manager for a small company. It:
+
+1. Runs a daily operations check: the reliability check ran, the backup ran, renewals due this week.
+2. Reviews the accounts map each week and marks what cannot be confirmed.
+3. Walks every renewal each month with a small renewals script and amounts from the finance ledger.
+4. Runs a monthly access review and offboards people and agents the day they leave.
+5. Runs vendor intake before anyone signs up for a new tool.
+6. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/operations-manager-agent.md`, detects what it can and asks at most 5 questions with defaults (never a secret, never over your edits).
+
+Disk cleanup goes to Build Machine Steward Agent. Endpoint health goes to Site Reliability Engineer Agent.
+
+The references folder holds the daily check, the accounts map template, the access review, the renewals checklist
+with the vendor intake form and one invented worked example. `scripts/renewals.py` prints what renews in the next N
+days and can write an `.ics` calendar file.
+
+</details>
+
+<details>
+<summary><b>Repeat the runs on this page</b></summary>
+
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
+
+```bash
+git clone https://github.com/bhaweshtibrewal/operations-manager-agent
+cd operations-manager-agent/examples
+python3 -I ../skills/operations-manager-agent/scripts/renewals.py accounts.csv --days 30 --today 2026-03-03
+python3 -I ../skills/operations-manager-agent/scripts/renewals.py accounts.csv --days 30 --today 2026-03-03 | grep -E "UNKNOWN|STALE"
+```
+
+</details>
 
 ## Quick install
 
@@ -45,22 +108,8 @@ claude mcp add crew -- npx -y bhaweshtibrewal-crew
 
 Setup lines for other clients are in the [MCP server README](https://github.com/bhaweshtibrewal/bhaweshtibrewal-crew#readme).
 
-## What it does
-
-The skill turns your coding agent into an operations manager for a small company. It:
-
-1. Runs a daily operations check: the reliability check ran, the backup ran, renewals due this week.
-2. Reviews the accounts map each week and marks what cannot be confirmed.
-3. Walks every renewal each month with a small renewals script and amounts from the finance ledger.
-4. Runs a monthly access review and offboards people and agents the day they leave.
-5. Runs vendor intake before anyone signs up for a new tool.
-6. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/operations-manager-agent.md`, detects what it can and asks at most 5 questions with defaults (never a secret, never over your edits).
-
-Disk cleanup goes to Build Machine Steward Agent. Endpoint health goes to Site Reliability Engineer Agent.
-
-The references folder holds the daily check, the accounts map template, the access review, the renewals checklist
-with the vendor intake form and one invented worked example. `scripts/renewals.py` prints what renews in the next N
-days and can write an `.ics` calendar file.
+<details>
+<summary><b>First run, how it works and the rules it follows</b></summary>
 
 ## First run
 
@@ -69,6 +118,30 @@ Install it and ask for a task. The first time, it looks for `.crew/profile.md` (
 5 short questions with a default for each and shows what it will save before saving it. Say "skip" to use the
 defaults and get the task done now, or "reconfigure" later to change the answers. It never stores a secret (only the
 name of an environment variable) and never overwrites a line you edited.
+
+## How it works
+
+1. The skill is one folder: `skills/operations-manager-agent/SKILL.md` plus 5 reference files that load only when a step needs them.
+2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
+3. It follows the written workflow step by step and asks only for what is missing.
+4. The skill is Markdown plus one standard-library Python script (`scripts/renewals.py`). It only reads the CSV you
+   give it. No binary, no background process and no account.
+
+## Rules it follows
+
+From `SKILL.md`, word for word:
+
+- Read-only by default. A step that removes anything needs the operations lead's approval first.
+- Never mark a check green without seeing the result. Write "not checked, because ..." instead.
+- Never print a secret. Record environment variable names, never their values.
+- Spend or a plan change becomes a single decision for the leader.
+- Access is revoked on the day someone leaves. Never wait for the monthly review.
+- Short, plain sentences.
+
+</details>
+
+<details>
+<summary><b>When to use it and example prompts</b></summary>
 
 ## When to use it
 
@@ -91,24 +164,10 @@ Here is our accounts list. Mark every row you cannot confirm.
 Our designer wants a new screenshot tool. Run vendor intake.
 ```
 
-## How it works
+</details>
 
-1. The skill is one folder: `skills/operations-manager-agent/SKILL.md` plus 5 reference files that load only when a step needs them.
-2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
-3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is Markdown plus one standard-library Python script (`scripts/renewals.py`). It only reads the CSV you
-   give it. No binary, no background process and no account.
-
-## Rules it follows
-
-From `SKILL.md`, word for word:
-
-- Read-only by default. A step that removes anything needs the operations lead's approval first.
-- Never mark a check green without seeing the result. Write "not checked, because ..." instead.
-- Never print a secret. Record environment variable names, never their values.
-- Spend or a plan change becomes a single decision for the leader.
-- Access is revoked on the day someone leaves. Never wait for the monthly review.
-- Short, plain sentences.
+<details>
+<summary><b>Use it with Claude, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents</b></summary>
 
 ## Use it with
 
@@ -116,7 +175,7 @@ Operations Manager Agent is one folder in the open Agent Skills format (`skills/
 
 | Where | How to add it | Docs |
 |---|---|---|
-| Claude Code | Run `/plugin marketplace add bhaweshtibrewal/xtarvrse-skills` then `/plugin install operations-manager-agent@xtarvrse-skills` or copy `skills/operations-manager-agent/` into `~/.claude/skills/` | [Skills](https://code.claude.com/docs/en/skills) |
+| Claude Code | Run `/plugin marketplace add bhaweshtibrewal/ai-agents` then `/plugin install operations-manager-agent@bhaweshtibrewal` or copy `skills/operations-manager-agent/` into `~/.claude/skills/` | [Skills](https://code.claude.com/docs/en/skills) |
 | Claude apps (web, desktop, mobile) | Zip `skills/operations-manager-agent/` and upload it as a skill, with code execution on | [Using skills](https://support.claude.com/en/articles/12512180-using-skills-in-claude) |
 | Claude API | Upload the folder with the Skills API (`/v1/skills`) | [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) |
 | ChatGPT (Business, Enterprise, Healthcare and Edu) | Skills, then Add, then Upload from your computer | [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) |
@@ -139,15 +198,20 @@ mkdir -p ~/.agents/skills && cp -R operations-manager-agent/skills/operations-ma
 
 Helper scripts run only where the agent can run code. The Gemini app and the Claude API give them no internet access.
 
+</details>
+
+<details>
+<summary><b>FAQ</b></summary>
+
 ## FAQ
 
 ### What is Operations Manager Agent?
 
-Operations Manager Agent is a free, open-source AI agent skill published as part of Xtarvrse Skills. It runs the morning health check, keeps the accounts map true, walks renewals monthly and runs vendor intake and safe cleanups.
+Operations Manager Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It runs the morning health check, keeps the accounts map true, walks renewals monthly and runs vendor intake and safe cleanups.
 
 ### Is Operations Manager Agent a Claude skill?
 
-Yes. Operations Manager Agent is a Claude skill in the open Agent Skills format: Claude Code, the Claude apps and the Claude API all load `SKILL.md` folders. It also installs as a Claude Code plugin from the Xtarvrse marketplace.
+Yes. Operations Manager Agent is a Claude skill in the open Agent Skills format: Claude Code, the Claude apps and the Claude API all load `SKILL.md` folders. It also installs as a Claude Code plugin from the crew marketplace.
 
 ### Does Operations Manager Agent work with ChatGPT and Gemini?
 
@@ -169,13 +233,18 @@ Run `npx skills add bhaweshtibrewal/operations-manager-agent`. The other routes 
 
 Yes. It is licensed under Apache-2.0, so it can be used, changed and shared, in commercial work too.
 
+</details>
+
+<details>
+<summary><b>Every install route</b></summary>
+
 ## Install
 
-### 1. From the Xtarvrse marketplace (all skills)
+### 1. From the crew marketplace (all agents)
 
 ```text
-/plugin marketplace add bhaweshtibrewal/xtarvrse-skills
-/plugin install operations-manager-agent@xtarvrse-skills
+/plugin marketplace add bhaweshtibrewal/ai-agents
+/plugin install operations-manager-agent@bhaweshtibrewal
 ```
 
 ### 2. From this repo alone
@@ -207,6 +276,11 @@ tool is under [Use it with](#use-it-with). An agent that does not load skills ca
 
 Installer commands change between versions. If one fails, check it against your tool's docs.
 
+</details>
+
+<details>
+<summary><b>Repo layout and checks</b></summary>
+
 ## Repo layout
 
 ```text
@@ -219,7 +293,7 @@ tools/check_repo.py               lint: leaks, ids, contact details, house style
 .claude-plugin/marketplace.json   single-plugin marketplace
 .github/workflows/check.yml       CI: lint, skill format check, gitleaks
 CHANGELOG.md                      release notes
-assets/                           banner and social preview images
+assets/                           header, demo and social preview images
 llms.txt                          a short map of this repo for coding agents
 CITATION.cff                      how to cite this repo
 .github/repo-meta.json            GitHub description and topics
@@ -236,6 +310,8 @@ pip install skills-ref && agentskills validate skills/operations-manager-agent  
 
 In CI the word list comes from the `CHECK_BANNED_WORDS` repo secret (the words themselves, one per line) and the
 allow list from the `CHECK_ALLOW_PATTERNS` repo secret (one pattern per line).
+
+</details>
 
 ## About the maker
 
@@ -255,4 +331,4 @@ Apache License 2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION
 
 Operations Manager Agent, Copyright 2026 Bhawesh Tibrewal.
 
-> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
+> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/ai-agents) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
