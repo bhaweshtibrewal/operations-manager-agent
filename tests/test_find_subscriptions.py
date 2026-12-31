@@ -178,3 +178,69 @@ def test_a_direct_debit_is_still_found():
     for text in ("SEPA DIRECT DEBIT EXAMPLE NOTES", "BACS DD EXAMPLE NOTES", "SEPA LASTSCHRIFT EXAMPLE NOTES", "PAYMENT TO NAMECHEAP"):
         code, out, _, _ = run(HEAD + monthly(name=text))
         assert "REPEATS" in out, (text, out)
+
+
+def german(rows, head="Buchungstag;Verwendungszweck;Betrag;Währung"):
+    """An invented German export: one line per month from January, for each (text, amount, currency)."""
+    return head + "\n" + "".join(f"{day:02d}.{m:02d}.2026;{text};{amount};{coin}\n"
+                                 for day, (text, amount, coin) in enumerate(rows, 13) for m in range(1, 5))
+
+
+def test_a_person_in_a_german_export_is_not_printed():
+    plan = ("EXAMPLE NOTES.COM", "-5,90", "EUR")
+    for text in ("MIETE ERIKA BEISPIEL", "Kaltmiete Erika Beispiel", "GEHALT ERIKA BEISPIEL", "Gehaltszahlung Erika Beispiel", "LOHN ERIKA BEISPIEL",
+                 "DAUERAUFTRAG ERIKA BEISPIEL", "UEBERWEISUNG ERIKA BEISPIEL", "Überweisung Erika Beispiel", "U\u0308BERWEISUNG ERIKA BEISPIEL",
+                 "SEPA-Echtzeitüberweisung Erika Beispiel"):
+        code, out, err, made = run(german([(text, "-700,00", "EUR"), plan]), "--out", "TMP/draft.csv")
+        assert code == 0 and "ERIKA" not in out.upper() and "ERIKA" not in "".join(made.values()).upper(), (text, out, err)
+        assert "Not judged: 4 transfers" in out and "EXAMPLE NOTES: EUR 5.90 monthly" in out, (text, out)
+
+
+def test_the_german_kind_of_booking_counts_too():
+    # Many banks write "Dauerauftrag" in a column of its own and only the name in the text.
+    head = "Buchungstag;Verwendungszweck;Betrag;Buchungstext"
+    out = run(german([("ERIKA BEISPIEL", "-700,00", "DAUERAUFTRAG"), ("EXAMPLE NOTES.COM", "-5,90", "FOLGELASTSCHRIFT")], head))[1]
+    assert "ERIKA" not in out and "Not judged: 4 transfers" in out and "EXAMPLE NOTES: 5.90 monthly" in out, out
+
+
+def test_a_german_word_inside_another_name_hides_nothing():
+    for text in ("SERVERMIETE EXAMPLE CLOUD", "LOHNEX SOFTWARE", "SEPA FOLGELASTSCHRIFT EXAMPLE NOTES"):
+        assert "REPEATS" in run(german([(text, "-5,90", "EUR")]))[1], text
+
+
+def test_euro_and_dollar_are_never_one_sum():
+    rows = [("EXAMPLE NOTES.COM", "-10,00", "EUR"), ("EXAMPLE MAIL.COM", "-20,00", "USD")]
+    for head in ("Währung", "Waehrung", "WÄHRUNG", "Wa\u0308hrung", "Currency"):
+        code, out, _, made = run(german(rows, "Buchungstag;Verwendungszweck;Betrag;" + head), "--out", "TMP/draft.csv")
+        assert code == 0 and "EUR 120.00 + USD 240.00 a year" in out and "360.00" not in out, (head, out)
+        assert "in EUR" in made["draft.csv"] and "in USD" in made["draft.csv"], made
+
+
+def test_currencies_written_in_the_amount_are_kept_apart():
+    rows = [("EXAMPLE NOTES.COM", "-10,00 €", ""), ("EXAMPLE MAIL.COM", "-20,00 USD", "")]
+    out = run(german(rows, "Datum;Beschreibung;Betrag;Info"))[1]
+    assert "USD 240.00" in out and "EUR 120.00" in out and "360.00" not in out, out
+    # one currency in the whole file: nothing to keep apart, the lines stay as they were
+    assert "EXAMPLE NOTES: 10.00 monthly" in run(german(rows[:1], "Datum;Beschreibung;Betrag;Info"))[1]
+
+
+def test_one_charge_says_its_currency():
+    text = "Buchungstag;Verwendungszweck;Betrag;Währung\n13.02.2026;EXAMPLE SIGN ANNUAL PLAN;-288,00;USD\n"
+    out = run(text)[1]
+    assert "ONCE     EXAMPLE SIGN: USD 288.00 on 2026-02-13" in out, out
+
+
+def test_a_dot_before_three_digits():
+    for text, want in (("-1.200", -1200), ("1.200", 1200), ("-1.234.567", -1234567), ("0.500", 0.5), ("5.90", 5.9), ("1234.500", 1234.5)):
+        assert fs.money(text) == want, (text, fs.money(text))
+    assert "1,200.00 monthly" in run(german([("EXAMPLE CLOUD.COM", "-1.200", "EUR")]))[1]
+    # a file that writes its decimals with a dot elsewhere, and a currency with three decimals, keep the decimal point
+    rows = german([("EXAMPLE CLOUD.COM", "-1.200", "EUR"), ("EXAMPLE MAIL.COM", "-5.90", "EUR")])
+    assert "EXAMPLE CLOUD: EUR 1.20 monthly" in run(rows)[1]
+    assert "EXAMPLE CLOUD: KWD 1.20 monthly" in run(german([("EXAMPLE CLOUD.COM", "-1.200", "KWD")]))[1]
+
+
+def test_german_headings():
+    for head in ("Buchungstag;Verwendungszweck;Betrag;x", "Buchungsdatum;Buchungstext;Betrag;x", "Wertstellung;Verwendungszweck;Betrag (€);x"):
+        code, out, err, _ = run(german([("EXAMPLE NOTES.COM", "-5,90", "")], head))
+        assert code == 0 and "EXAMPLE NOTES: 5.90 monthly" in out, (head, err)

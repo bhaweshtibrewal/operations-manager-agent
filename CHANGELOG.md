@@ -4,7 +4,13 @@ All notable changes to Operations manager are listed here. Versions follow seman
 
 ## Unreleased
 
+**If you ran it on a German bank export, run it again: a name could be printed and the total could be wrong.**
+
 - Bank exports with the German headings Datum, Beschreibung and Betrag are read. Thanks to 4onv, pull request 1.
+- Fixed: in a German export the name of a person could be printed next to MIETE, GEHALT, LOHN, DAUERAUFTRAG or ÜBERWEISUNG. These lines are only counted now, also when the bank writes the word in a column of its own such as Buchungstext. A bank with words of its own can still show a name.
+- Fixed: a German currency column (Währung) was not read, so euro and dollar went into one total. Each currency has its own total now, also when it stands only in the amount or its heading. Single charges and the draft list name their currency.
+- Fixed: `-1.200` was read as 1.20. It is 1,200 now, unless the file writes its decimals with a dot elsewhere or the currency has three decimals.
+- New: the headings Buchungstag, Buchungsdatum, Buchung, Valutadatum, Wertstellung, Verwendungszweck, Buchungstext, Umsatz and Betrag (EUR) are read.
 
 ## v0.6.3
 

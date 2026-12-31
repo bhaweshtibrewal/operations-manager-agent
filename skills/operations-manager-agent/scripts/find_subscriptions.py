@@ -11,8 +11,9 @@ certificate charge is listed whatever it costs: a lapsed domain takes the site a
 UNVERIFIED with the evidence: a charge shows that money left, never which plan it was or who owns the login.
 
 The export needs a date, a description and an amount (or a money-out column). Card numbers, references and payees of
-transfers are not printed: a line that names the bank's word for a transfer is only counted. A bank with words of its own
-can still show a name, so read the list before you share it. --out never writes over a file that exists.
+transfers are not printed: a line that names the bank's word for a transfer is only counted, in English or in German. A bank
+with words of its own can still show a name, so read the list before you share it. Each currency keeps a total of its own.
+--out never writes over a file that exists.
 Exit code 0 when it ran, 2 when it could not read the input.
 """
 import argparse
@@ -24,24 +25,29 @@ import os
 import re
 import statistics
 import sys
+import unicodedata
 
 TOOL = "find_subscriptions"
 BANK = {
     "date": ("date", "transaction date", "trans date", "trans. date", "posting date", "posted date", "post date", "booking date",
-             "completed date", "date completed (utc)", "value date", "started date", "datum"),
+             "completed date", "date completed (utc)", "value date", "started date", "datum", "buchungstag", "buchungsdatum", "buchung", "valutadatum", "wertstellung"),
     "text": ("description", "merchant", "merchant name", "payee", "name", "narrative", "narration", "details", "transaction details",
-             "transaction description", "counterparty", "counter party", "reference", "memo", "particulars", "beschreibung"),
-    "amount": ("amount", "transaction amount", "amount (gbp)", "amount (usd)", "amount (eur)", "amount (inr)", "total amount", "value", "betrag"),
+             "transaction description", "counterparty", "counter party", "reference", "memo", "particulars", "beschreibung",
+             "verwendungszweck", "buchungstext"),
+    "amount": ("amount", "transaction amount", "amount (gbp)", "amount (usd)", "amount (eur)", "amount (inr)", "total amount", "value", "betrag",
+               "betrag (eur)", "betrag (€)", "umsatz"),
     "out": ("debit", "debit amount", "money out", "paid out", "withdrawal", "withdrawals", "withdrawal amt.", "withdrawal amount"),
-    "currency": ("currency", "ccy", "payment currency"),
+    "currency": ("currency", "ccy", "payment currency", "währung", "waehrung", "wahrung"),
+    "kind": ("buchungstext", "umsatztyp", "umsatzart", "vorgang"),  # where a German bank writes Dauerauftrag or Überweisung
 }
 NOISE = set("""POS CARD PURCHASE PAYMENT RECURRING DEBIT DIRECT DD VISA MASTERCARD MC CHECKCARD PAYPAL PP SQ SP TST PY ONLINE WEB
 WWW HTTP HTTPS THE TO AT ON FROM REF COM INC LLC LTD LIMITED GMBH BV PTY CO CORP INTERNET BILL SUBSCRIPTION SUBSCR INTL""".split())
 PRIVATE = re.compile(r"\b(TRANSFER|TFR|PAYROLL|SALARY|WAGES|RENT|MORTGAGE|LOAN|ATM|CASH|DIVIDEND|TAX|HMRC|IRS|STANDING ORDER|ZELLE|VENMO|"
-                     r"UPI|NEFT|IMPS|INTEREST|FASTER PAYMENTS?|FPS|FPI|FPO|STANDING|BIZUM|PIX|E-?TRANSFER)\b")
+                     r"UPI|NEFT|IMPS|INTEREST|FASTER PAYMENTS?|FPS|FPI|FPO|STANDING|BIZUM|PIX|E-?TRANSFER|"
+                     r"(KALT|WARM)?MIETE|MIETZAHLUNG|(GEHALT|LOHN)(S?ZAHLUNG)?|DAUERAUFTRAG\w*|\w*(UE|Ü|U)BERWEISUNG\w*)\b")
 # These also carry direct debits, which is how many plans are paid, so they are private only when nothing says so.
 MAYBE_PRIVATE = re.compile(r"\b(SEPA|BACS|PAYMENT TO)\b")
-DIRECT_DEBIT = re.compile(r"\b(DIRECT DEBIT|DD|SDD|CORE|LASTSCHRIFT|BASISLASTSCHRIFT|PRELEVEMENT|PRÉLÈVEMENT|INCASSO|ADEUDO|ADDEBITO)\b")
+DIRECT_DEBIT = re.compile(r"\b(DIRECT DEBIT|DD|SDD|CORE|\w*LASTSCHRIFT|PRELEVEMENT|PRÉLÈVEMENT|INCASSO|ADEUDO|ADDEBITO)\b")
 SOFT = re.compile(r"\.(COM|IO|AI|APP|DEV|CO|NET|ORG)\b|SUBSCR|ANNUAL|YEARLY|RENEW|HOST|DOMAIN|CLOUD|SOFTWARE|LICEN|MEMBERSHIP|\bPRO\b|LABS|SAAS|PLAN\b")
 # Sellers of domains, hosting and certificates. A small charge here is listed too, because missing it is what hurts.
 DOMAINS = re.compile(r"(?<![A-Z0-9])(NAMECHEAP|GO ?DADDY|PORKBUN|GANDI|NAMESILO|HOVER|DYNADOT|SPACESHIP|NAME\.COM|ENOM|TUCOWS|EPIK|DNSIMPLE|INWX|"
@@ -49,6 +55,10 @@ DOMAINS = re.compile(r"(?<![A-Z0-9])(NAMECHEAP|GO ?DADDY|PORKBUN|GANDI|NAMESILO|
                      r"HOSTINGER|BLUEHOST|SITEGROUND|DREAMHOST|HOSTGATOR|A2 HOSTING|NAMEHERO|BIGROCK|RESELLERCLUB|CRAZY DOMAINS|VENTRAIP|"
                      r"NETWORK SOLUTIONS|REGISTER\.COM|DOMAIN\.COM|SQUARESPACE|CLOUDFLARE|ONAMAE|SSLS|DIGICERT|SECTIGO|GOGETSSL|DOMAINS?|"
                      r"REGISTRAR|SSL|CERTIFICATE)(?![A-Z0-9])")
+COIN = re.compile(r"[€$£¥₹]|(?<![^\W\d_])[^\W\d_]{3}(?![^\W\d_])")
+COIN_CODES = {"€": "EUR", "£": "GBP", "₹": "INR"}  # $ and ¥ each belong to more than one country, so they stay a sign
+THREE_DECIMALS = {"BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"}
+DOT_IS_DECIMAL = re.compile(r"\d\.(\d{1,2}|\d{4,})\D*$|(?<![\d.,])0\.\d{3}\D*$")
 #         name            low high median  charges a year, fewest charges that prove it
 CYCLES = (("weekly", 6, 8, 52, 4), ("monthly", 26, 35, 12, 3), ("quarterly", 84, 98, 4, 2), ("half-yearly", 175, 190, 2, 2),
           ("yearly", 350, 380, 1, 2))
@@ -88,7 +98,7 @@ def read_table(path, wanted, required, search_rows=1):
         if not any(c.strip() for c in row):
             continue
         if head is None:
-            names = [c.strip().lower().replace("_", " ") for c in row]
+            names = [unicodedata.normalize("NFC", c).strip().lower().replace("_", " ") for c in row]
             seen.append(", ".join(n for n in names if n)[:90])
             cols = {}
             for field, options in wanted.items():
@@ -103,6 +113,7 @@ def read_table(path, wanted, required, search_rows=1):
             continue
         out = {f: (row[i].strip() if i < len(row) else "") for f, i in cols.items()}
         out["_line"] = reader.line_num
+        out["_amount_head"] = head[cols["amount"]] if "amount" in cols else ""
         rows.append(out)
     if head is None:
         fail(f"{path} has no header row with: {', '.join(required)}. The first line read was: {seen[0]}")
@@ -124,8 +135,11 @@ def day_arg(value):
     return day
 
 
-def money(value):
-    """A number from 1,234.50 or 1.234,50 or (12.00) or -$5 or Rs. 500. None when it is not one."""
+def money(value, dot_is_decimal=False):
+    """A number from 1,234.50 or 1.234,50 or (12.00) or -$5 or Rs. 500. None when it is not one.
+
+    1.200 is a German 1200, unless the caller knows that this file writes its decimals with a dot.
+    """
     text = re.sub(r"[^\W\d_]+/?\.", "", value or "")  # the dot of Rs. or kr. is not a decimal point
     text = re.sub(r"[^\d.,()\-+]", "", text).strip()
     if not re.search(r"\d", text):
@@ -136,6 +150,8 @@ def money(value):
     if comma > dot:
         # 1.234,50 has a decimal comma; 1,234 has a thousands comma
         text = text.replace(".", "").replace(",", ".") if len(text) - comma - 1 != 3 else text.replace(",", "")
+    elif comma < 0 and re.fullmatch(r"[1-9]\d{0,2}(\.\d{3})+", text) and not (dot_is_decimal and text.count(".") == 1):
+        text = text.replace(".", "")
     else:
         text = text.replace(",", "")
     try:
@@ -143,6 +159,14 @@ def money(value):
     except ValueError:
         return None
     return -number if minus else number
+
+
+def coin(row):
+    """(the currency of the currency column, the one written in the amount or in its heading). Either may be empty."""
+    head = re.search(r"\(([^)]+)\)", row["_amount_head"])
+    mark = COIN.search((row.get("out") or row.get("amount") or "").upper()) or COIN.fullmatch(head[1].upper() if head else "")
+    said, mark = (row.get("currency") or "").upper(), mark[0] if mark else ""
+    return COIN_CODES.get(said, said), COIN_CODES.get(mark, mark)
 
 
 def read_dates(rows, order):
@@ -274,11 +298,14 @@ def load(paths, order, spend):
         if "amount" not in rows[0] and "out" not in rows[0]:
             fail(f"{path} has no amount or money-out column")
         read_dates(rows, order)
+        dots = any(DOT_IS_DECIMAL.search(row.get(f) or "") for row in rows for f in ("amount", "out"))
         for row in rows:
-            row["value"] = money(row.get("out")) if row.get("out") else None
+            row["coin"], row["mark"] = coin(row)
+            dot = dots or (row["coin"] or row["mark"]) in THREE_DECIMALS
+            row["value"] = money(row.get("out"), dot) if row.get("out") else None
             row["is_out"] = row["value"] not in (None, 0)
             if "out" not in row:
-                row["value"] = money(row.get("amount"))
+                row["value"] = money(row.get("amount"), dot)
         if "out" not in rows[0]:
             values = [r["value"] for r in rows if r["value"]]
             negative = sum(v < 0 for v in values)
@@ -293,22 +320,25 @@ def load(paths, order, spend):
                 continue
             days.append(row["day"])
             if row["is_out"]:
-                charges.append((row["text"], row["day"], abs(row["value"]), (row.get("currency") or "").upper()))
+                charges.append((row["text"], row["day"], abs(row["value"]), row["coin"], row["mark"], row.get("kind") or ""))
     if not days:
         fail("no row had a date and an amount it could read")
+    # Without a currency column, the sign in the amount only matters when there is more than one of them.
+    apart = any(c[3] for c in charges) or len({c[4] for c in charges}) > 1
+    charges = [(text, day, value, said or (mark if apart else ""), kind) for text, day, value, said, mark, kind in charges]
     return charges, notes, skipped, min(days), max(days)
 
 
 def is_private(text):
-    text = text.upper()
+    text = unicodedata.normalize("NFC", text).upper()
     return bool(PRIVATE.search(text) or (MAYBE_PRIVATE.search(text) and not DIRECT_DEBIT.search(text) and not DOMAINS.search(text)))
 
 
 def analyse(charges, end, once_min):
     groups = collections.defaultdict(list)
     private = 0
-    for text, day, value, currency in charges:
-        if is_private(text):
+    for text, day, value, currency, kind in charges:
+        if is_private(f"{text} {kind}"):
             private += 1
             continue
         groups[(vendor(text), currency)].append((day, value, text))
@@ -403,7 +433,7 @@ def main(argv=None):
         if p["stopped"]:
             print(f"STOPPED  {p['name']}: last charge {p['run'][-1][0]}. Cancelled, or a card that failed?")
     for name, currency, day, value in once:
-        print(f"ONCE     {name}: {value:,.2f} on {day}. If it is a yearly plan it renews about {add_months(day, 12, day.day)}")
+        print(f"ONCE     {name}: {currency + ' ' if currency else ''}{value:,.2f} on {day}. If it is a yearly plan it renews about {add_months(day, 12, day.day)}")
     if args.mail:
         for sender, count in sorted(mail_gaps(args.mail, plans, once).items()):
             print(f"NOT HERE {sender}: {count} receipt email(s) and no charge in these files. Which card pays?")
@@ -428,9 +458,9 @@ def main(argv=None):
                 w.writerow("service,owner,plan,sign_in,two_factor,key_name,billing_owner,renewal_date,last_verified,amount,cycle,yearly_cost,status,evidence".split(","))
                 for p in live:
                     w.writerow([p["name"].title(), "", "", "", "", "", "", p["due"], "", f"{p['amount']:.2f}", p["cycle"], f"{p['year']:.2f}", "UNVERIFIED",
-                                f"{len(p['run'])} charges {p['run'][0][0]} to {p['run'][-1][0]}; the date is an estimate"])
+                                f"{len(p['run'])} charges {p['run'][0][0]} to {p['run'][-1][0]}{' in ' + p['currency'] if p['currency'] else ''}; the date is an estimate"])
                 for name, currency, day, value in once:
-                    w.writerow([name.title(), "", "", "", "", "", "", "", "", f"{value:.2f}", "unknown", "", "UNVERIFIED", f"1 charge on {day}; yearly or one-off?"])
+                    w.writerow([name.title(), "", "", "", "", "", "", "", "", f"{value:.2f}", "unknown", "", "UNVERIFIED", f"1 charge on {day}{' in ' + currency if currency else ''}; yearly or one-off?"])
         except OSError as err:
             fail(f"cannot write {args.out}: {err.strerror}")
         print(f"Wrote {len(live) + len(once)} rows to {args.out}, each UNVERIFIED")
