@@ -23,12 +23,6 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
-<h3>Your bank export knows what you pay for</h3>
-
-Point it at a CSV from your bank or card. A small script finds what repeats, what got dearer, what is paid twice, what
-stopped and which single charge is a yearly plan that will come back. It drafts your accounts list from that, every
-row marked UNVERIFIED with its evidence. The picture above is a real run on the invented file in `examples/`.
-
 <h3>A blank or stale record is flagged</h3>
 
 <img align="right" src="assets/row-1.svg" alt="A blank or stale record is flagged: a captured run" width="470">
@@ -41,6 +35,12 @@ A blank renewal date or a record nobody has checked for months is listed, so it 
 
 <details>
 <summary><b>Everything it does, in full</b></summary>
+
+### Your bank export knows what you pay for
+
+Point it at a CSV from your bank or card. A small script finds what repeats, what got dearer, what is paid twice, what
+stopped and which single charge is a yearly plan that will come back. It drafts your accounts list from that, every
+row marked UNVERIFIED with its evidence. The picture at the top is a real run on the invented file in `examples/`.
 
 The skill turns your coding agent into an operations manager for a small company. It:
 
