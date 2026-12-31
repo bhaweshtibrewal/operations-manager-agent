@@ -28,10 +28,10 @@ import sys
 TOOL = "find_subscriptions"
 BANK = {
     "date": ("date", "transaction date", "trans date", "trans. date", "posting date", "posted date", "post date", "booking date",
-             "completed date", "date completed (utc)", "value date", "started date"),
+             "completed date", "date completed (utc)", "value date", "started date", "datum"),
     "text": ("description", "merchant", "merchant name", "payee", "name", "narrative", "narration", "details", "transaction details",
-             "transaction description", "counterparty", "counter party", "reference", "memo", "particulars"),
-    "amount": ("amount", "transaction amount", "amount (gbp)", "amount (usd)", "amount (eur)", "amount (inr)", "total amount", "value"),
+             "transaction description", "counterparty", "counter party", "reference", "memo", "particulars", "beschreibung"),
+    "amount": ("amount", "transaction amount", "amount (gbp)", "amount (usd)", "amount (eur)", "amount (inr)", "total amount", "value", "betrag"),
     "out": ("debit", "debit amount", "money out", "paid out", "withdrawal", "withdrawals", "withdrawal amt.", "withdrawal amount"),
     "currency": ("currency", "ccy", "payment currency"),
 }

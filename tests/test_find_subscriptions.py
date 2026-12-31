@@ -35,6 +35,17 @@ def monthly(name="EXAMPLE NOTES.COM", amounts=("-24.00",) * 6, day="03"):
 HEAD = "Date,Description,Amount\n"
 
 
+def test_german_headings_keep_decimal_commas_and_dotted_dates():
+    german = ("Datum;Beschreibung;Betrag\n"
+              "03.01.2026;EXAMPLE NOTES.COM;-5,90\n"
+              "03.02.2026;EXAMPLE NOTES.COM;-5,90\n"
+              "03.03.2026;EXAMPLE NOTES.COM;-5,90\n")
+    code, out, err, _ = run(german, "--dates", "dmy")
+    assert code == 0, err
+    assert "5.90 monthly" in out
+    assert out == run(HEAD + monthly(amounts=("-5.90",) * 3))[1]
+
+
 def test_example_files():
     out = io.StringIO()
     ex = ROOT / "examples"
