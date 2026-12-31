@@ -2,6 +2,12 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
+## v0.6.3
+
+- The page has a new title: "Operations Manager: see every subscription before it renews". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.6.2
 
 **If your export writes amounts as `Rs. 500`, run `find_subscriptions.py` again: the yearly total was far too low. If you made a calendar file from a list somebody else filled in, look through it for events you do not know.**
