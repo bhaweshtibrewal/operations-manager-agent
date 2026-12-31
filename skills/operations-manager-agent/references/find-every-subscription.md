@@ -19,7 +19,8 @@ python3 -I scripts/find_subscriptions.py bank.csv card.csv --out accounts-draft.
 | TWICE | two charges from one vendor side by side | open both invoices: two plans or an old account |
 | STOPPED | the charge ended | cancelled is fine. If you still use it, a card failed and the service may close |
 | MISSED | a gap in a steady charge | look for a mail about a failed payment and for a debt |
-| ONCE | one charge that could be a yearly plan | open the invoice, write the real renewal date |
+| ONCE | one charge that could be a yearly plan. Domains, hosting and certificates are here at any price | open the invoice, write the real renewal date |
+| LEFT OUT | single charges it did not list, counted | run again with `--once-min 0`; read the rest in the export |
 | NOT HERE | a receipt by mail and no charge | another card pays. Often a private one |
 | GAP | the export is too short | export more before you trust the total |
 

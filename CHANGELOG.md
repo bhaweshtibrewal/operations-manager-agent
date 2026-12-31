@@ -2,6 +2,11 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
+## v0.6.1
+
+- Fixed: a yearly domain, hosting or certificate charge under 20 was dropped without a word. It is now listed at any price, and several domains at one seller are listed one by one.
+- Fixed: single charges the script does not list are counted in a `LEFT OUT` line, with the way to see them. If you ran an earlier version, run it once more on the same export and look for domains.
+
 ## v0.6.0
 
 - New: `find_subscriptions.py` reads a bank or card export and finds each repeating charge, the next date, a price that rose, two charges from one vendor, a charge that stopped and a yearly plan seen once. It drafts the accounts list with every row UNVERIFIED and its evidence.

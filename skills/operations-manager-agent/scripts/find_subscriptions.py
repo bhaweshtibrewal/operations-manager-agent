@@ -6,7 +6,8 @@ Usage:
                                      [--dates dmy|mdy] [--spend negative|positive] [--once-min 20]
 
 Finds: what repeats, how often, the next date, the cost for a year, a price that went up, two charges from one vendor
-in the same month, a charge that stopped and a charge seen once that could be a yearly plan. Every row it drafts says
+in the same month, a charge that stopped and a charge seen once that could be a yearly plan. A domain, hosting or
+certificate charge is listed whatever it costs: a lapsed domain takes the site and the mail with it. Every row it drafts says
 UNVERIFIED with the evidence: a charge shows that money left, never which plan it was or who owns the login.
 
 The export needs a date, a description and an amount (or a money-out column). Card numbers, references and payees of
@@ -38,6 +39,12 @@ WWW HTTP HTTPS THE TO AT ON FROM REF COM INC LLC LTD LIMITED GMBH BV PTY CO CORP
 PRIVATE = re.compile(r"\b(TRANSFER|TFR|PAYROLL|SALARY|WAGES|RENT|MORTGAGE|LOAN|ATM|CASH|DIVIDEND|TAX|HMRC|IRS|STANDING ORDER|ZELLE|VENMO|"
                      r"UPI|NEFT|IMPS|INTEREST)\b")
 SOFT = re.compile(r"\.(COM|IO|AI|APP|DEV|CO|NET|ORG)\b|SUBSCR|ANNUAL|YEARLY|RENEW|HOST|DOMAIN|CLOUD|SOFTWARE|LICEN|MEMBERSHIP|\bPRO\b|LABS|SAAS|PLAN\b")
+# Sellers of domains, hosting and certificates. A small charge here is listed too, because missing it is what hurts.
+DOMAINS = re.compile(r"(?<![A-Z0-9])(NAMECHEAP|GO ?DADDY|PORKBUN|GANDI|NAMESILO|HOVER|DYNADOT|SPACESHIP|NAME\.COM|ENOM|TUCOWS|EPIK|DNSIMPLE|INWX|"
+                     r"INFOMANIAK|IONOS|1&1|1AND1|STRATO|HETZNER|NETCUP|HOST ?EUROPE|OVH(CLOUD)?|TRANSIP|LOOPIA|ONE\.COM|123-?REG|FASTHOSTS|KRYSTAL|"
+                     r"HOSTINGER|BLUEHOST|SITEGROUND|DREAMHOST|HOSTGATOR|A2 HOSTING|NAMEHERO|BIGROCK|RESELLERCLUB|CRAZY DOMAINS|VENTRAIP|"
+                     r"NETWORK SOLUTIONS|REGISTER\.COM|DOMAIN\.COM|SQUARESPACE|CLOUDFLARE|ONAMAE|SSLS|DIGICERT|SECTIGO|GOGETSSL|DOMAINS?|"
+                     r"REGISTRAR|SSL|CERTIFICATE)(?![A-Z0-9])")
 #         name            low high median  charges a year, fewest charges that prove it
 CYCLES = (("weekly", 6, 8, 52, 4), ("monthly", 26, 35, 12, 3), ("quarterly", 84, 98, 4, 2), ("half-yearly", 175, 190, 2, 2),
           ("yearly", 350, 380, 1, 2))
@@ -295,18 +302,21 @@ def analyse(charges, end, once_min):
             private += 1
             continue
         groups[(vendor(text), currency)].append((day, value, text))
-    plans, once, busy = [], [], 0
+    plans, once, busy, small, plain = [], [], 0, 0, 0
     for (name, currency), items in sorted(groups.items()):
         if not name:
             continue
-        soft = any(SOFT.search(i[2].upper()) for i in items)
+        domains = any(DOMAINS.search(i[2].upper()) for i in items)
+        soft = domains or any(SOFT.search(i[2].upper()) for i in items)
         found, left = streams([(d, v) for d, v, _ in items], soft)
         found, missed = join(found)
         loose = [f for f in found if f[3] < 0.5]  # the amount changes each time
         spread = [max(c[0].day for c in f[1]) - min(c[0].day for c in f[1]) for f in loose]
         if len(found) > 3 or (not soft and loose and (len(found) > 1 or max(spread) > 4)) or (found and not soft and len(left) > sum(len(f[1]) for f in found)):
-            busy += 1  # a shop visited often, not a plan
-            continue
+            if not domains:
+                busy += 1  # a shop visited often, not a plan
+                continue
+            found, left = [], [(d, v) for d, v, _ in items]  # several domains, each on its own day
         for number, (cycle, run, per_year, steady) in enumerate(found, 1):
             usage = steady < 0.5
             amount = statistics.mean([v for _, v in run[-3:]]) if usage else run[-1][1]
@@ -323,9 +333,14 @@ def analyse(charges, end, once_min):
                               amount=amount, year=0 if stopped else amount * per_year, due=due, usage=usage, stopped=stopped,
                               rise=rise, double=overlap,
                               missed=[m for m in missed if run[0][0] <= m[0] <= run[-1][0]]))
-        if not found and len(items) == 1 and items[0][1] >= once_min and soft:
-            once.append((name, currency, items[0][0], items[0][1]))
-    return plans, once, busy, private
+        for day, value in sorted(left):
+            if domains or (soft and not found and len(items) == 1 and value >= once_min):
+                once.append((name, currency, day, value))
+            elif soft and value < once_min:
+                small += 1
+            else:
+                plain += 1
+    return plans, once, busy, private, small, plain
 
 
 def mail_gaps(path, plans, once):
@@ -349,12 +364,12 @@ def main(argv=None):
     ap.add_argument("--out", help="write the draft accounts list here (a new file)")
     ap.add_argument("--dates", choices=("dmy", "mdy"), help="how to read 03/04/2026")
     ap.add_argument("--spend", choices=("negative", "positive"), help="which sign means money out")
-    ap.add_argument("--once-min", type=float, default=20, help="smallest single charge worth a look (default 20)")
+    ap.add_argument("--once-min", type=float, default=20, help="smallest single charge worth a look (default 20; domains, hosting and certificates are always listed)")
     args = ap.parse_args(argv)
     if args.out and os.path.exists(args.out):
         fail(f"{args.out} exists. Name a new file; this script never writes over one")
     charges, notes, skipped, start, end = load(args.exports, args.dates, args.spend)
-    plans, once, busy, private = analyse(charges, end, args.once_min)
+    plans, once, busy, private, small, plain = analyse(charges, end, args.once_min)
     span = (end - start).days + 1
     print(f"Read {len(charges)} charges, {start} to {end}: {span} days")
     for note in notes:
@@ -388,6 +403,10 @@ def main(argv=None):
     total = " + ".join(f"{(c + ' ') if c else ''}{v:,.2f}" for c, v in sorted(totals.items())) or "0"
     print(f"{len(live)} repeating, {total} a year at today's prices; {len(once)} to check by hand")
     print(f"Not judged: {private} transfers, pay, rent, tax or cash lines and {busy} shops used often")
+    if small:
+        print(f"LEFT OUT {small} single charge{'s' if small > 1 else ''} under {args.once_min:g} that look{'' if small > 1 else 's'} like a plan. Run again with --once-min 0 to see them")
+    if plain:
+        print(f"LEFT OUT {plain} other single charge{'s' if plain > 1 else ''} with nothing in the name that says plan. A yearly plan can hide there")
     if skipped:
         print(f"NOT READ {skipped} row(s) had no usable date or amount. Look at them before you trust the total")
     if span < 395:

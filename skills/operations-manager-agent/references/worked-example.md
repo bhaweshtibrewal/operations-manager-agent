@@ -23,6 +23,7 @@ ONCE     EXAMPLE SIGN: 288.00 on 2026-02-06. If it is a yearly plan it renews ab
 NOT HERE video.example: 2 receipt email(s) and no charge in these files. Which card pays?
 4 repeating, 2,019.08 a year at today's prices; 2 to check by hand
 Not judged: 12 transfers, pay, rent, tax or cash lines and 1 shops used often
+LEFT OUT 2 other single charges with nothing in the name that says plan. A yearly plan can hide there
 ```
 
 ## 2. What the founder did with it

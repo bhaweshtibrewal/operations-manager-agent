@@ -118,3 +118,30 @@ def test_a_skipped_month_is_one_plan():
     out = run(HEAD + rows)[1]
     assert "1 repeating" in out and "6 charges" in out and "MISSED   EXAMPLE NOTES: no charge between 2026-03-03 and 2026-05-03" in out
     assert "STOPPED" not in out and "TWICE" not in out
+
+
+def test_a_cheap_domain_is_never_dropped():
+    text = HEAD + monthly() + "2026-03-14,NAMECHEAP.COM* A1B2C3,-14.00\n"
+    code, out, _, _ = run(text)
+    assert code == 0 and "ONCE     NAMECHEAP: 14.00 on 2026-03-14" in out and "2027-03-14" in out
+    # a registrar that writes no .com in the line, in a name with a number, below 20
+    assert "9.00 on 2026-02-02" in run(HEAD + monthly() + "2026-02-02,123-REG LONDON,-9.00\n")[1]
+
+
+def test_several_domains_at_one_registrar_are_all_listed():
+    text = HEAD + monthly() + "2026-01-10,PORKBUN,-11.06\n2026-03-29,PORKBUN,-37.20\n2026-06-02,PORKBUN,-9.13\n"
+    out = run(text)[1]
+    assert all(f"ONCE     PORKBUN: {v}" in out for v in ("11.06", "37.20", "9.13"))
+    assert "3 to check by hand" in out
+
+
+def test_a_name_that_only_contains_a_registrar_is_not_one():
+    assert "ONCE" not in run(HEAD + monthly() + "2026-03-14,HOVERCRAFT TOURS,-14.00\n2026-03-15,GANDINI PIZZA,-9.00\n")[1]
+
+
+def test_what_the_limit_left_out_is_counted():
+    out = run(HEAD + monthly() + '2026-03-14,EXAMPLE FONTS.IO,"-12.00"\n2026-04-14,CORNER BAKERY,-48.00\n')[1]
+    assert "1 single charge under 20 that looks like a plan" in out and "--once-min 0" in out
+    assert "1 other single charge" in out
+    out = run(HEAD + monthly() + '2026-03-14,EXAMPLE FONTS.IO,"-12.00"\n', "--once-min", "0")[1]
+    assert "ONCE     EXAMPLE FONTS: 12.00" in out and "single charge under" not in out
