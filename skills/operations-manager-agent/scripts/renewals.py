@@ -4,15 +4,18 @@
 Usage:
     python3 -I renewals.py accounts.csv [--days 30] [--today YYYY-MM-DD] [--stale-days 90] [--ics out.ics]
 
-The CSV needs at least: service, renewal_date. Optional: owner, billing_owner, last_verified.
-Exit code 0 always on a readable file; 2 on a missing file or column.
+The CSV needs at least: service, renewal_date. Optional: owner, billing_owner, last_verified. A row without a service
+name is listed by its line number. --ics never writes over a file that exists.
+Exit code 0 always on a readable file; 2 on a missing file or column, or an --ics file that exists.
 """
 import argparse
 import csv
 import datetime as dt
 import hashlib
+import os
 import re
 import sys
+import unicodedata
 
 MEMBER = "operations-manager-agent"
 
@@ -49,6 +52,25 @@ def _pick(cli, facts, key, cast, default):
     except (KeyError, ValueError, TypeError):
         return default
 
+
+
+def clean(value):
+    """Text from a cell as one line, without control codes and hidden characters."""
+    flat = " ".join((value or "").split())
+    return "".join(c for c in flat if unicodedata.category(c) not in ("Cc", "Cf"))[:300]
+
+
+def read_rows(reader):
+    """The rows, each cell cleaned. A row that says something but has no service name gets its line number as name."""
+    rows = []
+    for row in reader:
+        row = {k: clean(v) for k, v in row.items() if k and not isinstance(v, list)}
+        if any(row.values()):
+            row["service"] = row["service"] or f"line {reader.line_num}, no service name"
+            rows.append(row)
+    return rows
+
+
 def parse_date(value):
     value = (value or "").strip()
     if not value:
@@ -83,7 +105,7 @@ def ics_text(due, today):
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//renewals.py//EN"]
     stamp = today.strftime("%Y%m%d") + "T000000Z"
     for when, row in due:
-        name = row["service"].strip().replace(",", "\\,").replace(";", "\\;")
+        name = clean(row["service"]).replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
         uid = f"{when.isoformat()}-{hashlib.sha256(name.encode()).hexdigest()[:12]}@renewals"  # same on every run: no doubles
         lines += [
             "BEGIN:VEVENT",
@@ -115,13 +137,16 @@ def main(argv=None):
     args.days = _pick(args.days, facts, "renewal_window_days", int, 30)
     args.stale_days = _pick(args.stale_days, facts, "stale_days", int, 90)
     today = args.today or dt.date.today()
+    if args.ics and os.path.lexists(args.ics):
+        print(f"renewals: {args.ics} exists. Name a new file; this script never writes over one", file=sys.stderr)
+        return 2
     try:
         with open(args.csv_path, newline="", encoding="utf-8-sig") as fh:
             reader = csv.DictReader(fh)
             if not reader.fieldnames or "service" not in reader.fieldnames or "renewal_date" not in reader.fieldnames:
                 print("renewals: CSV needs service and renewal_date columns", file=sys.stderr)
                 return 2
-            rows = list(reader)
+            rows = read_rows(reader)
     except (OSError, UnicodeDecodeError) as err:
         print(f"renewals: {err}", file=sys.stderr)
         return 2
@@ -142,7 +167,7 @@ def main(argv=None):
         print(f"NEVER CHECKED      {row['service'].strip()}  no date in last_verified")
     print(f"{len(due)} due in {args.days} days, {len(unknown)} unknown, {len(stale)} stale")
     if args.ics:
-        with open(args.ics, "w", encoding="utf-8", newline="") as fh:
+        with open(args.ics, "x", encoding="utf-8", newline="") as fh:
             fh.write(ics_text(due, today))
     return 0
 

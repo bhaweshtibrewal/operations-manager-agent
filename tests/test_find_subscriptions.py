@@ -145,3 +145,25 @@ def test_what_the_limit_left_out_is_counted():
     assert "1 other single charge" in out
     out = run(HEAD + monthly() + '2026-03-14,EXAMPLE FONTS.IO,"-12.00"\n', "--once-min", "0")[1]
     assert "ONCE     EXAMPLE FONTS: 12.00" in out and "single charge under" not in out
+
+
+def test_the_dot_of_a_currency_word_is_not_a_decimal_point():
+    for text, want in (("Rs. 500", 500), ("Rs.1,200.00", 1200), ("-Rs. 500.50", -500.5), ("500 kr.", 500), ("kr. 1.234,50", 1234.5),
+                       ("Fr. 12.50", 12.5), ("S/. 50", 50), ("$.50", 0.5), ("-$5", -5), ("(12.00)", -12), ("INR 500", 500)):
+        assert fs.money(text) == want, (text, fs.money(text))
+    code, out, _, _ = run(HEAD + monthly(amounts=("Rs. 500",) * 4))
+    assert "500.00 monthly" in out and "6,000.00 a year" in out, out
+
+
+def test_a_person_who_was_paid_is_not_printed():
+    for text in ("FASTER PAYMENT JANE DOE", "FPS JANE DOE", "SEPA JANE DOE", "BACS JANE DOE", "PAYMENT TO JANE DOE", "STANDING JANE DOE",
+                 "BIZUM JANE DOE", "PIX JANE DOE", "ETRANSFER JANE DOE", "Payment to Jane Hostettler"):
+        code, out, _, made = run(HEAD + monthly(name=text) + monthly(day="09"), "--out", "TMP/draft.csv")
+        assert code == 0 and "JANE" not in out.upper() and "JANE" not in "".join(made.values()).upper(), (text, out)
+        assert "Not judged: 6 transfers" in out, out
+
+
+def test_a_direct_debit_is_still_found():
+    for text in ("SEPA DIRECT DEBIT EXAMPLE NOTES", "BACS DD EXAMPLE NOTES", "SEPA LASTSCHRIFT EXAMPLE NOTES", "PAYMENT TO NAMECHEAP"):
+        code, out, _, _ = run(HEAD + monthly(name=text))
+        assert "REPEATS" in out, (text, out)

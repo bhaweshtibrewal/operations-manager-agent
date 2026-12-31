@@ -2,6 +2,16 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
+## v0.6.2
+
+**If your export writes amounts as `Rs. 500`, run `find_subscriptions.py` again: the yearly total was far too low. If you made a calendar file from a list somebody else filled in, look through it for events you do not know.**
+
+- Fixed: `Rs. 500` was read as 0.50 and `Rs. 1,200.00` was not read. The dot of a currency word is no longer taken for a decimal point.
+- Fixed: the name of a person you paid could be printed when the bank writes FASTER PAYMENT, FPS, SEPA, BACS, PAYMENT TO, STANDING, BIZUM, PIX or ETRANSFER. These lines are only counted now. Direct debits are still listed, because plans are paid that way. A bank with words of its own can still show a name.
+- Fixed: `renewals.py --ics` wrote over any file with that name, also over the accounts list. It now stops, so give a new name each month.
+- Fixed: a line break in a service name could add an event of its own to the calendar file.
+- Fixed: a row without a service name was left out without a word. It is now listed by its line number.
+
 ## v0.6.1
 
 - Fixed: a yearly domain, hosting or certificate charge under 20 was dropped without a word. It is now listed at any price, and several domains at one seller are listed one by one.

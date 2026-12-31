@@ -1,7 +1,7 @@
 {
   "name": "operations-manager-agent",
   "description": "Use when you ask what you pay for, what renews in the next month, which subscriptions to cancel, want your accounts list audited for what is out of date, need the morning health check, want the monthly access review run, someone wants to sign up for a new tool or a contractor left today and must be offboarded. Point it at a bank or card export: a script finds each repeating charge, the next date, a price that rose, two charges from one vendor and a yearly plan seen once, then drafts the accounts list with the evidence. Turns every money item into one decision and can write a calendar file. Reads only by default. Not for disk space and build machine cleanup (use build-machine-steward-agent) or for incidents (use site-reliability-engineer-agent).",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "author": {
     "name": "Bhawesh Tibrewal"
   },

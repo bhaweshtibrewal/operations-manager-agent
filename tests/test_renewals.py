@@ -112,3 +112,38 @@ def test_unreadable_date_never_checked_and_stable_calendar_ids():
     assert "NEVER CHECKED      Example Docs" in out.getvalue()
     text = pathlib.Path(path + ".ics").read_text()
     assert "TRIGGER:-P7D" in text and "UID:2026-03-20-" in text
+
+
+def _said(text, *extra):
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        code = renewals.main([_write(text), "--today", "2026-03-03", *extra])
+    return code, out.getvalue()
+
+
+def test_ics_never_replaces_a_file():
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in ("cal.ics", "accounts.csv"):
+            there = pathlib.Path(tmp, name)
+            there.write_text(CSV)
+            code, said = _said(CSV, "--ics", str(there))
+            assert code == 2 and "exists" in said and there.read_text() == CSV, said
+
+
+def test_a_service_name_cannot_add_an_event_or_a_line():
+    bad = 'service,renewal_date\n"Host\\\nEND:VEVENT\nBEGIN:VEVENT\nSUMMARY:Pay at http://b.example\x1b[2J\u200b",2026-03-20\n'
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp, "new.ics")
+        code, said = _said(bad, "--ics", str(out))
+        lines = out.read_bytes().decode("utf-8").split("\r\n")
+        assert code == 0 and lines.count("BEGIN:VEVENT") == 1 and not any("\n" in x for x in lines)
+        assert [x for x in lines if x.startswith("SUMMARY")] == ["SUMMARY:Renewal: Host\\\\ END:VEVENT BEGIN:VEVENT SUMMARY:Pay at http://b.example[2J"]
+        assert len(said.splitlines()) == 2 and "\x1b" not in said, said
+
+
+def test_a_row_without_a_service_name_is_named_by_its_line():
+    code, said = _said("service,renewal_date,owner\nA,2026-03-20,x\n,2026-03-21,x\n,,Kim\n,,\n")
+    assert "DUE     2026-03-21  line 3, no service name" in said and "UNKNOWN            line 4, no service name" in said, said
+    assert "2 due in 30 days, 1 unknown" in said

@@ -11,7 +11,8 @@ certificate charge is listed whatever it costs: a lapsed domain takes the site a
 UNVERIFIED with the evidence: a charge shows that money left, never which plan it was or who owns the login.
 
 The export needs a date, a description and an amount (or a money-out column). Card numbers, references and payees of
-personal transfers are not printed. --out never writes over a file that exists.
+transfers are not printed: a line that names the bank's word for a transfer is only counted. A bank with words of its own
+can still show a name, so read the list before you share it. --out never writes over a file that exists.
 Exit code 0 when it ran, 2 when it could not read the input.
 """
 import argparse
@@ -37,7 +38,10 @@ BANK = {
 NOISE = set("""POS CARD PURCHASE PAYMENT RECURRING DEBIT DIRECT DD VISA MASTERCARD MC CHECKCARD PAYPAL PP SQ SP TST PY ONLINE WEB
 WWW HTTP HTTPS THE TO AT ON FROM REF COM INC LLC LTD LIMITED GMBH BV PTY CO CORP INTERNET BILL SUBSCRIPTION SUBSCR INTL""".split())
 PRIVATE = re.compile(r"\b(TRANSFER|TFR|PAYROLL|SALARY|WAGES|RENT|MORTGAGE|LOAN|ATM|CASH|DIVIDEND|TAX|HMRC|IRS|STANDING ORDER|ZELLE|VENMO|"
-                     r"UPI|NEFT|IMPS|INTEREST)\b")
+                     r"UPI|NEFT|IMPS|INTEREST|FASTER PAYMENTS?|FPS|FPI|FPO|STANDING|BIZUM|PIX|E-?TRANSFER)\b")
+# These also carry direct debits, which is how many plans are paid, so they are private only when nothing says so.
+MAYBE_PRIVATE = re.compile(r"\b(SEPA|BACS|PAYMENT TO)\b")
+DIRECT_DEBIT = re.compile(r"\b(DIRECT DEBIT|DD|SDD|CORE|LASTSCHRIFT|BASISLASTSCHRIFT|PRELEVEMENT|PRÉLÈVEMENT|INCASSO|ADEUDO|ADDEBITO)\b")
 SOFT = re.compile(r"\.(COM|IO|AI|APP|DEV|CO|NET|ORG)\b|SUBSCR|ANNUAL|YEARLY|RENEW|HOST|DOMAIN|CLOUD|SOFTWARE|LICEN|MEMBERSHIP|\bPRO\b|LABS|SAAS|PLAN\b")
 # Sellers of domains, hosting and certificates. A small charge here is listed too, because missing it is what hurts.
 DOMAINS = re.compile(r"(?<![A-Z0-9])(NAMECHEAP|GO ?DADDY|PORKBUN|GANDI|NAMESILO|HOVER|DYNADOT|SPACESHIP|NAME\.COM|ENOM|TUCOWS|EPIK|DNSIMPLE|INWX|"
@@ -121,8 +125,9 @@ def day_arg(value):
 
 
 def money(value):
-    """A number from 1,234.50 or 1.234,50 or (12.00) or -$5. None when it is not one."""
-    text = re.sub(r"[^\d.,()\-+]", "", value or "").strip()
+    """A number from 1,234.50 or 1.234,50 or (12.00) or -$5 or Rs. 500. None when it is not one."""
+    text = re.sub(r"[^\W\d_]+/?\.", "", value or "")  # the dot of Rs. or kr. is not a decimal point
+    text = re.sub(r"[^\d.,()\-+]", "", text).strip()
     if not re.search(r"\d", text):
         return None
     minus = text.startswith(("(", "-")) or text.endswith("-")
@@ -294,11 +299,16 @@ def load(paths, order, spend):
     return charges, notes, skipped, min(days), max(days)
 
 
+def is_private(text):
+    text = text.upper()
+    return bool(PRIVATE.search(text) or (MAYBE_PRIVATE.search(text) and not DIRECT_DEBIT.search(text) and not DOMAINS.search(text)))
+
+
 def analyse(charges, end, once_min):
     groups = collections.defaultdict(list)
     private = 0
     for text, day, value, currency in charges:
-        if PRIVATE.search(text.upper()):
+        if is_private(text):
             private += 1
             continue
         groups[(vendor(text), currency)].append((day, value, text))

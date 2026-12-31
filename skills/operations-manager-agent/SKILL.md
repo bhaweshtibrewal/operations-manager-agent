@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/operations-manager-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.6.1"
+  version: "0.6.2"
 ---
 
 # Operations Manager Agent
@@ -53,9 +53,10 @@ UNVERIFIED. No code in this app? Read the export yourself for the same six thing
 
 1. **Build the list.** `references/find-every-subscription.md`: bank, mail, then what neither shows. Fill each row
    from its invoice with the columns in `references/accounts-map.md`.
-2. **Every month.** `python3 -I scripts/renewals.py accounts.csv --days 30 --ics renewals.ics` lists what is due,
-   unknown, stale or never checked and writes calendar entries with an alarm seven days before. Run the finder again
-   on the new export: a charge that is not on the list is the finding.
+2. **Every month.** `python3 -I scripts/renewals.py accounts.csv --days 30 --ics renewals-2027-01.ics` lists what is due,
+   unknown, stale or never checked and writes calendar entries with an alarm seven days before. Name a new `.ics` file
+   each month: it never writes over one. Run the finder again on the new export: a charge that is not on the list is
+   the finding.
 3. **Each money item is one decision** (`references/renewals-and-vendor-intake.md`): what happens if nobody acts, the
    options and your pick. Rules of thumb: not used in 90 days, cancel. A rise above 20 percent, ask for options.
 4. **Somebody leaves.** `references/access-review.md`, today: revoke, rotate shared keys, move ownership, look again

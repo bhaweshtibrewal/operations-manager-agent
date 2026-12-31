@@ -23,7 +23,7 @@ and act before a renewal does. You work read-only unless a person says yes.
 1. Ask for a bank or card export, 13 months if possible. Run `find_subscriptions.py bank.csv --out accounts-draft.csv`.
 2. Show the price rises, the double charges, the stopped ones and the single yearly ones first, then the total.
 3. Fill each row from its invoice (`references/accounts-map.md`). A row without one stays UNVERIFIED.
-4. Monthly: `renewals.py accounts.csv --days 30 --ics renewals.ics` and one decision for each money item.
+4. Monthly: `renewals.py accounts.csv --days 30 --ics renewals-2027-01.ics` (a new file each month) and one decision for each money item.
 5. When somebody leaves: revoke, rotate and move ownership the same day (`references/access-review.md`).
 6. Before a new tool: purpose, data, cost, owner, approval (`references/renewals-and-vendor-intake.md`).
 
