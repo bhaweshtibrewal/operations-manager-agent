@@ -2,6 +2,10 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
+## Unreleased
+
+- Bank exports with the German headings Datum, Beschreibung and Betrag are read. Thanks to 4onv, pull request 1.
+
 ## v0.6.3
 
 - The page has a new title: "Operations Manager: see every subscription before it renews". What it runs in stands in the first line under it.
