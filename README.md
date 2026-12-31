@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Operations Manager Agent: Morning health checks, a true accounts map and safe cleanups. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Operations Manager Agent: Find every subscription you pay for from one bank export, before the next one renews. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Operations Manager Agent: AI agent skill
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of find_subscriptions.py on an invented bank export: four repeating charges, a price up 31 percent, one vendor paid twice, two stopped charges and two single charges that may be yearly plans." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of find_subscriptions.py on an invented bank export: what repeats, a price that rose, one vendor paid twice and two charges to check." width="100%"></picture></p>
 
 </div>
 
@@ -23,11 +23,27 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
+<h3>Paid twice or paid more</h3>
+
+<img align="right" src="assets/row-1.svg" alt="Paid twice or paid more: a captured run" width="470">
+
+It names a price that rose and two charges from one vendor that run side by side.
+
+<br clear="all">
+
 <h3>A blank or stale record is flagged</h3>
 
-<img align="right" src="assets/row-1.svg" alt="A blank or stale record is flagged: a captured run" width="470">
+<img align="right" src="assets/row-2.svg" alt="A blank or stale record is flagged: a captured run" width="470">
 
 A blank renewal date or a record nobody has checked for months is listed, so it cannot slip past.
+
+<br clear="all">
+
+<h3>One decision, with its last day</h3>
+
+<img align="right" src="assets/row-3.svg" alt="One decision, with its last day: quoted from the worked example" width="470">
+
+A money item arrives as one question that says what happens if nobody acts.
 
 <br clear="all">
 
@@ -69,8 +85,8 @@ wrapped. To repeat them:
 ```bash
 git clone https://github.com/bhaweshtibrewal/operations-manager-agent
 cd operations-manager-agent/examples
-python3 -I ../skills/operations-manager-agent/scripts/find_subscriptions.py bank.csv --mail receipts.csv
-python3 -I ../skills/operations-manager-agent/scripts/renewals.py accounts.csv --days 30 --today 2026-03-03
+python3 -I ../skills/operations-manager-agent/scripts/find_subscriptions.py bank.csv --mail receipts.csv | head -12
+python3 -I ../skills/operations-manager-agent/scripts/find_subscriptions.py bank.csv --mail receipts.csv | grep -E "RISE|TWICE"
 python3 -I ../skills/operations-manager-agent/scripts/renewals.py accounts.csv --days 30 --today 2026-03-03 | grep -E "UNKNOWN|STALE"
 ```
 
