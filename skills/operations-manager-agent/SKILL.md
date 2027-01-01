@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/operations-manager-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.6.3"
+  version: "0.7.0"
 ---
 
 # Operations Manager Agent

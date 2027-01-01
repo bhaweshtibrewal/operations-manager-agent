@@ -2,13 +2,15 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
-## Unreleased
+## v0.7.0
 
 - Bank exports with the German headings Datum, Beschreibung and Betrag are read. Thanks to 4onv, pull request 1.
 - New: the headings Buchungstag, Buchungsdatum, Buchung, Valutadatum, Wertstellung, Verwendungszweck, Buchungstext, Umsatz, Betrag (EUR) and Währung are read.
 - Fixed: in an export with German text the name of a person could be printed next to MIETE, GEHALT, LOHN, DAUERAUFTRAG or ÜBERWEISUNG. These lines are only counted now, also when the bank writes the word in a column of its own such as Buchungstext. A bank with words of its own can still show a name.
 - Fixed: euro and dollar went into one total when the currency stood only in the amount or its heading. Each currency has its own total now. Single charges and the draft list name their currency when the file has one.
 - Fixed: `-1.200` was read as 1.20. It is 1,200 now, unless the file writes its decimals with a dot elsewhere or the currency has three decimals.
+- The README, `SKILL.md` and `AGENTS.md` point to the whole AI crew without a number, so they stay true when an agent joins.
+- The checks on GitHub also run on Python 3.9, the Python that comes with a Mac.
 
 ## v0.6.3
 
