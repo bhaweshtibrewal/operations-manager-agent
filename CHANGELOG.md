@@ -2,6 +2,17 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
+## v0.7.2
+
+**Run `find_subscriptions.py` again if your export has no minus signs and says debit or credit in words. Do the same if you gave it two exports that end on different days. The yearly total was wrong in both cases.**
+
+- Fixed: in an export without minus signs money that came in was added to the costs. CR or Credit behind the amount now counts, as does a column such as Type, Dr/Cr or Soll/Haben.
+- Fixed: with two exports the plans on the card whose export ended first were called stopped and left out of the yearly total. Each file is now judged up to its own last day. A note names the file that ends early.
+- Fixed: 1Password, Auth0 and other names with a digit in them were dropped without a word.
+- Fixed: names with accents were cut in pieces or dropped.
+- New line `LEFT OUT`: it counts the charges that have no name the script can show, for example only numbers or another alphabet.
+- Fixed: `renewals.py --ics` with a folder that does not exist ended in an error text of Python. It says now that it cannot write there.
+
 ## v0.7.1
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

@@ -6,7 +6,7 @@ Usage:
 
 The CSV needs at least: service, renewal_date. Optional: owner, billing_owner, last_verified. A row without a service
 name is listed by its line number. --ics never writes over a file that exists.
-Exit code 0 always on a readable file; 2 on a missing file or column, or an --ics file that exists.
+Exit code 0 always on a readable file; 2 on a missing file or column, or an --ics file that exists or cannot be written.
 """
 import argparse
 import csv
@@ -167,8 +167,12 @@ def main(argv=None):
         print(f"NEVER CHECKED      {row['service'].strip()}  no date in last_verified")
     print(f"{len(due)} due in {args.days} days, {len(unknown)} unknown, {len(stale)} stale")
     if args.ics:
-        with open(args.ics, "x", encoding="utf-8", newline="") as fh:
-            fh.write(ics_text(due, today))
+        try:
+            with open(args.ics, "x", encoding="utf-8", newline="") as fh:
+                fh.write(ics_text(due, today))
+        except OSError as err:
+            print(f"renewals: cannot write {args.ics}: {err.strerror}", file=sys.stderr)
+            return 2
     return 0
 
 

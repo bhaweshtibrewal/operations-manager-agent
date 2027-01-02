@@ -244,3 +244,45 @@ def test_german_headings():
     for head in ("Buchungstag;Verwendungszweck;Betrag;x", "Buchungsdatum;Buchungstext;Betrag;x", "Wertstellung;Verwendungszweck;Betrag (€);x"):
         code, out, err, _ = run(german([("EXAMPLE NOTES.COM", "-5,90", "")], head))
         assert code == 0 and "EXAMPLE NOTES: 5.90 monthly" in out, (head, err)
+
+
+# Mistakes found on 2027-01-02.
+def test_a_credit_is_never_counted_as_a_cost():
+    for mark in (("24.00 DR", "500.00 CR"), ("24.00 Dr.", "500.00 Cr."), ("DR 24.00", "CR 500.00")):
+        out = run(HEAD + monthly(amounts=(mark[0],) * 6) + monthly("BIG CLIENT", (mark[1],) * 6, "05"))[1]
+        assert "CLIENT" not in out and "1 repeating, 288.00 a year" in out, (mark, out)
+    for head, cost, income in (("Type", "Debit", "Credit"), ("Dr/Cr", "DR", "CR"), ("Transaction Type", "DEBIT", "CREDIT"), ("Soll/Haben", "S", "H")):
+        rows = "".join(f"2026-{m:02d}-03,EXAMPLE NOTES.COM,24.00,{cost}\n2026-{m:02d}-05,BIG CLIENT,500.00,{income}\n" for m in range(1, 7))
+        out = run(f"Date,Description,Amount,{head}\n" + rows)[1]
+        assert "CLIENT" not in out and "1 repeating, 288.00 a year" in out, (head, out)
+    # signs win where the file has them, other words in that column say nothing
+    rows = "".join(f"2026-{m:02d}-03,EXAMPLE NOTES.COM,-24.00,Sale\n2026-{m:02d}-05,BIG CLIENT,500.00,Payment\n" for m in range(1, 7))
+    assert "1 repeating, 288.00 a year" in run("Date,Description,Amount,Type\n" + rows)[1]
+    assert "1 repeating, 288.00 a year" in run("Date,Description,Amount,Type\n" + monthly(amounts=("24.00",) * 6).replace('"\n', '",CARD\n'))[1]
+
+
+def test_an_export_that_ends_earlier_does_not_stop_its_plans():
+    with tempfile.TemporaryDirectory() as tmp:
+        card, bank = os.path.join(tmp, "card.csv"), os.path.join(tmp, "bank.csv")
+        pathlib.Path(card).write_text(HEAD + monthly() + monthly("EXAMPLE FORMS.COM", ("-9.00",) * 3, "04"))
+        pathlib.Path(bank).write_text(HEAD + monthly("EXAMPLE CLOUD.COM", ("-10.00",) * 12))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            assert fs.main([card, bank]) == 0
+        out = out.getvalue()
+    assert "REPEATS  EXAMPLE NOTES: 24.00 monthly" in out and "2 repeating, 408.00 a year" in out, out
+    assert "STOPPED  EXAMPLE FORMS" in out and "ends on 2026-06-03" in out, out
+
+
+def test_a_name_with_a_digit_or_other_letters_is_not_dropped():
+    for text, name in (("1PASSWORD", "1PASSWORD"), ("1PASSWORD TORONTO", "1PASSWORD TORONTO"), ("AUTH0.COM", "AUTH0"), ("TÉLÉCOM", "TÉLÉCOM"),
+                       ("MÜLLER HOSTING", "MÜLLER HOSTING"), ("EXAMPLE12 NOTES", "NOTES")):
+        out = run(HEAD + monthly(name=text))[1]
+        assert f"REPEATS  {name}: 24.00 monthly" in out, (text, out)
+
+
+def test_a_charge_without_a_usable_name_is_counted():
+    code, out, _, _ = run(HEAD + monthly() + monthly("4471 8890", day="09") + monthly("A1B2C3D4 O2", day="10"))
+    assert code == 0 and "4471" not in out and "A1B2" not in out, out
+    assert "LEFT OUT 6 charges with no name" in run(HEAD + monthly() + monthly("ЯНДЕКС", day="09"))[1]
+    assert "LEFT OUT 12 charges with no name it can show" in out, out

@@ -147,3 +147,9 @@ def test_a_row_without_a_service_name_is_named_by_its_line():
     code, said = _said("service,renewal_date,owner\nA,2026-03-20,x\n,2026-03-21,x\n,,Kim\n,,\n")
     assert "DUE     2026-03-21  line 3, no service name" in said and "UNKNOWN            line 4, no service name" in said, said
     assert "2 due in 30 days, 1 unknown" in said
+
+
+def test_ics_in_a_folder_that_does_not_exist_is_said():
+    with tempfile.TemporaryDirectory() as tmp:
+        code, said = _said(CSV, "--ics", str(pathlib.Path(tmp, "no", "cal.ics")))
+        assert code == 2 and "cannot write" in said, said

@@ -39,7 +39,9 @@ BANK = {
     "out": ("debit", "debit amount", "money out", "paid out", "withdrawal", "withdrawals", "withdrawal amt.", "withdrawal amount"),
     "currency": ("currency", "ccy", "payment currency", "währung", "waehrung", "wahrung"),
     "kind": ("buchungstext", "umsatztyp", "umsatzart", "vorgang"),  # where a German bank writes Dauerauftrag or Überweisung
+    "side": ("type", "transaction type", "dr/cr", "cr/dr", "dr / cr", "debit/credit", "credit/debit", "soll/haben"),  # which way the money went
 }
+CREDIT = re.compile(r"(?<![^\W\d_])(CR|CREDIT|HABEN)(?![^\W\d_])")
 NOISE = set("""POS CARD PURCHASE PAYMENT RECURRING DEBIT DIRECT DD VISA MASTERCARD MC CHECKCARD PAYPAL PP SQ SP TST PY ONLINE WEB
 WWW HTTP HTTPS THE TO AT ON FROM REF COM INC LLC LTD LIMITED GMBH BV PTY CO CORP INTERNET BILL SUBSCRIPTION SUBSCR INTL""".split())
 PRIVATE = re.compile(r"\b(TRANSFER|TFR|PAYROLL|SALARY|WAGES|RENT|MORTGAGE|LOAN|ATM|CASH|DIVIDEND|TAX|HMRC|IRS|STANDING ORDER|ZELLE|VENMO|"
@@ -203,9 +205,9 @@ def read_dates(rows, order):
 
 def vendor(text):
     """A short stable name: two words, no numbers, no card reference."""
-    words = re.split(r"[^A-Z0-9&']+", text.upper())
-    words = [w for w in words if len(w) > 1 and not re.search(r"\d", w) and w not in NOISE]
-    return " ".join(words[:2])
+    every = [w for w in re.split(r"[^A-Z0-9À-ÖØ-ÞĀ-Ž&']+", unicodedata.normalize("NFC", text).upper()) if len(w) > 1 and w not in NOISE]
+    words = [w for w in every if not re.search(r"\d", w) or re.fullmatch(r"\d[A-ZÀ-Ž]{4,}", w)]  # 1PASSWORD is a name, A1B2C3 is not
+    return " ".join((words or [w for w in every if re.fullmatch(r"[A-ZÀ-Ž]{3,}\d", w)])[:2])
 
 
 def add_months(day, months, want):
@@ -290,7 +292,7 @@ def next_date(name, run):
 
 
 def load(paths, order, spend):
-    charges, notes, skipped, days = [], [], 0, []
+    charges, notes, skipped, days, ends = [], [], 0, [], {}
     for path in paths:
         rows = read_table(path, BANK, ("date", "text"), search_rows=15)
         if not rows:
@@ -314,18 +316,24 @@ def load(paths, order, spend):
                 notes.append(f"{os.path.basename(path)}: took {sign} amounts as money out. If that is wrong, use --spend")
             for row in rows:
                 row["is_out"] = bool(row["value"]) and (row["value"] < 0) == (sign == "negative")
+                if not negative and ((row.get("side") or "").upper().strip(". ") in ("C", "H", "CR", "CREDIT", "HABEN") or CREDIT.search(row["amount"].upper())):
+                    row["is_out"] = False  # no sign in the whole file, so the word says which way the money went
         for row in rows:
             if row["day"] is None or (row["value"] is None and not ("out" in row and not row.get("out"))):
                 skipped += 1
                 continue
             days.append(row["day"])
+            ends[path] = max(row["day"], ends.get(path, row["day"]))
             if row["is_out"]:
-                charges.append((row["text"], row["day"], abs(row["value"]), row["coin"], row["mark"], row.get("kind") or ""))
+                charges.append((row["text"], row["day"], abs(row["value"]), row["coin"], row["mark"], row.get("kind") or "", path))
     if not days:
         fail("no row had a date and an amount it could read")
     # Without a currency column, the sign in the amount only matters when there is more than one of them.
     apart = any(c[3] for c in charges) or len({c[4] for c in charges}) > 1
-    charges = [(text, day, value, said or (mark if apart else ""), kind) for text, day, value, said, mark, kind in charges]
+    charges = [(text, day, value, said or (mark if apart else ""), kind, ends[path]) for text, day, value, said, mark, kind, path in charges]
+    for path, last in ends.items():
+        if (max(days) - last).days > 10:
+            notes.append(f"{os.path.basename(path)} ends on {last}, before the other files. Its plans are judged up to that day")
     return charges, notes, skipped, min(days), max(days)
 
 
@@ -334,17 +342,21 @@ def is_private(text):
     return bool(PRIVATE.search(text) or (MAYBE_PRIVATE.search(text) and not DIRECT_DEBIT.search(text) and not DOMAINS.search(text)))
 
 
-def analyse(charges, end, once_min):
+def analyse(charges, once_min):
     groups = collections.defaultdict(list)
-    private = 0
-    for text, day, value, currency, kind in charges:
+    private = nameless = 0
+    ends = {}  # the last day of the files a vendor is in: a card export that stops in June says nothing about July
+    for text, day, value, currency, kind, end in charges:
         if is_private(f"{text} {kind}"):
             private += 1
             continue
-        groups[(vendor(text), currency)].append((day, value, text))
+        key = (vendor(text), currency)
+        groups[key].append((day, value, text))
+        ends[key] = max(end, ends.get(key, end))
     plans, once, busy, small, plain = [], [], 0, 0, 0
     for (name, currency), items in sorted(groups.items()):
         if not name:
+            nameless += len(items)
             continue
         domains = any(DOMAINS.search(i[2].upper()) for i in items)
         soft = domains or any(SOFT.search(i[2].upper()) for i in items)
@@ -362,7 +374,7 @@ def analyse(charges, end, once_min):
             amount = statistics.mean([v for _, v in run[-3:]]) if usage else run[-1][1]
             due = next_date(cycle, run)
             grace = 5 if cycle == "weekly" else 10
-            stopped = due + dt.timedelta(days=grace) < end
+            stopped = due + dt.timedelta(days=grace) < ends[name, currency]
             rise = None
             if not usage:
                 for (_, before), (when, after) in zip(run, run[1:]):
@@ -380,7 +392,7 @@ def analyse(charges, end, once_min):
                 small += 1
             else:
                 plain += 1
-    return plans, once, busy, private, small, plain
+    return plans, once, busy, private, small, plain, nameless
 
 
 def mail_gaps(path, plans, once):
@@ -409,7 +421,7 @@ def main(argv=None):
     if args.out and os.path.exists(args.out):
         fail(f"{args.out} exists. Name a new file; this script never writes over one")
     charges, notes, skipped, start, end = load(args.exports, args.dates, args.spend)
-    plans, once, busy, private, small, plain = analyse(charges, end, args.once_min)
+    plans, once, busy, private, small, plain, nameless = analyse(charges, args.once_min)
     span = (end - start).days + 1
     print(f"Read {len(charges)} charges, {start} to {end}: {span} days")
     for note in notes:
@@ -447,6 +459,8 @@ def main(argv=None):
         print(f"LEFT OUT {small} single charge{'s' if small > 1 else ''} under {args.once_min:g} that look{'' if small > 1 else 's'} like a plan. Run again with --once-min 0 to see them")
     if plain:
         print(f"LEFT OUT {plain} other single charge{'s' if plain > 1 else ''} with nothing in the name that says plan. A yearly plan can hide there")
+    if nameless:
+        print(f"LEFT OUT {nameless} charge{'s' if nameless > 1 else ''} with no name it can show: only numbers, one or two letters or another alphabet. Look at them by hand")
     if skipped:
         print(f"NOT READ {skipped} row(s) had no usable date or amount. Look at them before you trust the total")
     if span < 395:
