@@ -1,5 +1,5 @@
 {
-  "description": "Operations Manager Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It finds what you pay for from a bank export, keeps the accounts list true, warns before each renewal and offboards people the day they leave. Apache-2.0.",
+  "description": "Operations Manager Agent: a free, open-source AI agent skill for any AI assistant or agent. It finds what you pay for from a bank export, keeps the accounts list true, warns before each renewal and offboards people the day they leave. Apache-2.0.",
   "homepage": "https://bhaweshtibrewal.com/ai-agents/operations-manager-agent/",
   "topics": [
     "operations",
@@ -12,16 +12,13 @@
     "health-check",
     "cleanup",
     "agent-skills",
-    "claude-skills",
-    "claude-code-skill",
     "open-source",
-    "codex-skills",
-    "chatgpt-skills",
-    "gemini-skills",
-    "cursor-skills",
-    "copilot-skills",
     "ai-agent-skills",
-    "xtarvrse"
+    "xtarvrse",
+    "ai-assistant",
+    "agent-skill",
+    "skill-md",
+    "ai-coding-agent"
   ],
   "social_preview": "assets/social-preview.png"
 }

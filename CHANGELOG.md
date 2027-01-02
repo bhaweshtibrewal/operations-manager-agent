@@ -2,6 +2,10 @@
 
 All notable changes to Operations manager are listed here. Versions follow semantic versioning.
 
+## v0.7.1
+
+- The public text no longer names specific AI tools: it says any AI assistant or agent.
+
 ## v0.7.0
 
 - Bank exports with the German headings Datum, Beschreibung and Betrag are read. Thanks to 4onv, pull request 1.

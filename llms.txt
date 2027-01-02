@@ -1,18 +1,18 @@
 # Operations Manager Agent
 
-> Operations Manager Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. Find every subscription you pay for from one bank export, before the next one renews. Point it at a bank or card export: a script finds each repeating charge, the next date, a price that rose, two charges from one vendor and a yearly plan seen once, then drafts the accounts list with the evidence. Turns every money item into one decision and can write a calendar file. Free under Apache-2.0.
+> Operations Manager Agent: an AI agent skill for any AI assistant or agent. Find every subscription you pay for from one bank export, before the next one renews. Point it at a bank or card export: a script finds each repeating charge, the next date, a price that rose, two charges from one vendor and a yearly plan seen once, then drafts the accounts list with the evidence. Turns every money item into one decision and can write a calendar file. Free under Apache-2.0.
 
 Operations Manager Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/operations-manager-agent. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.7.0. The skill file is the source of truth for the workflow.
+Licence: Apache-2.0. Version: 0.7.1. The skill file is the source of truth for the workflow.
 
 Self-setup: on first use it reads .crew/profile.md and .crew/operations-manager-agent.md, uses defaults, does the task and offers to save the answers after; "reconfigure" asks again.
 ## Use it with
 
-- Claude Code, the Claude apps and the Claude API: load `skills/operations-manager-agent/SKILL.md` (Agent Skills format)
-- ChatGPT (Business, Enterprise, Healthcare and Edu) and the Gemini app: upload the skill folder as a skill
-- Codex, Antigravity, Gemini CLI, Cursor (now Grok Build), GitHub Copilot, Devin Desktop, OpenCode and goose: copy the folder into `.agents/skills/`
+- Any AI assistant or agent that loads the Agent Skills format: load `skills/operations-manager-agent/SKILL.md`
+- A chat assistant that takes skill uploads: upload the skill folder as a skill
+- A coding agent or a local agent: copy the folder into `.agents/skills/`
 - Any other agent: follow `AGENTS.md`
 
 ## Docs
@@ -29,7 +29,7 @@ Self-setup: on first use it reads .crew/profile.md and .crew/operations-manager-
 ## Install
 
 - Skills installer: `npx skills add bhaweshtibrewal/operations-manager-agent`
-- Claude Code: `/plugin marketplace add bhaweshtibrewal/operations-manager-agent` then `/plugin install operations-manager-agent@operations-manager-agent`
+- A plugin marketplace: `/plugin marketplace add bhaweshtibrewal/operations-manager-agent` then `/plugin install operations-manager-agent@operations-manager-agent`
 
 ## Optional
 
